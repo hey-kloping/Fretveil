@@ -1,7 +1,6 @@
 <h1 align="center"><img src="static/mark.svg" width="36" alt=""> Fretveil</h1>
 
-<p align="center"><strong>Turn a performance into a Guitar Pro score you can play along with and edit.</strong><br>
-Drop in a recording or paste a YouTube or Bilibili link. Solo a part, edit notes and follow the live fretboard.</p>
+<p align="center"><strong>Turn a performance into a score you can hear, edit and play along with.</strong></p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b>　│　
@@ -10,60 +9,94 @@ Drop in a recording or paste a YouTube or Bilibili link. Solo a part, edit notes
   <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.mp4">24-second practice video</a>
 </p>
 
-![A live electric guitar solo at half speed with synchronized fret positions, bends, releases and vibrato](media/live-bends.gif)
+**Fretveil transcribes music on your computer and helps you practice it.** Drop in audio or video, or paste a YouTube or Bilibili link. Get tab for a guitar solo, or separate a live band recording into guitar, bass, drums and keys with a score for each part and a chord chart for the song.
 
-## From link to playback
+The recording, fretboard and score play in sync. Slow down a tricky phrase, edit it by ear and export **Guitar Pro 8 scores and parts** or a **1080p practice video**.
 
-1. Paste a link with <kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd> or drop in a local video or audio file.
-2. Choose **Solo guitar** or **Band**. To focus on a solo, set **Start** and **End**.
-3. Click **Download & transcribe** or **Transcribe recording** for a file. **Play when ready** is on by default.
+![A live guitar solo at half speed with synchronized fret positions, bends, releases and vibrato](media/live-bends.gif)
 
-## Hear the second guitar
+## Install and launch
 
-One stereo recording, five instrumental parts. Turn on **Solo** and switch between two guitars, bass, drums and keys to hear what each player does in the same bar.
+**Ask your agent to install it**　Copy this prompt into an agent that can run commands on your computer. It uses the [installation skill](skills/install-fretveil/SKILL.md).
 
-![Switching between five parts reveals guitar and bass tab, drum hits and a piano roll](media/solo-the-band.gif)
+```text
+Use skills/install-fretveil/SKILL.md in https://github.com/YangLiu14/Fretveil
+to install the full edition locally, run the self-test and open the app when it passes.
+```
 
-## Jump to a chord. Fix a note.
+**Requirements**　64-bit Python 3.12, Node.js 22 or later, npm, FFmpeg 8, ffprobe and curl. Tested on Apple Silicon Macs. No API key or Guitar Pro installation required.
 
-Click a chord to find it in the recording. Press <kbd>L</kbd> to loop the bar. In **Edit tab**, pick a note to adjust the string, fret, duration, hammer-on or bend. Save a copy to keep the original.
+<details>
+<summary><b>Manual setup · Solo edition · Upgrades</b></summary>
 
-<p align="center">
-  <img src="media/chord-chart.png" width="49%" alt="Chord progression with timestamps and bar numbers">
-  <img src="media/edit-note.png" width="49%" alt="Edit the string, fret, hammer-on and hold length">
-</p>
-
-**Export**　Guitar Pro 8 scores and parts (`.gp`) · `.gp5` · 1080p practice video · WAV stems · chord and note CSVs
-
-## Run locally
-
-Install **64-bit Python 3.12, Node.js 22, npm, FFmpeg 8, ffprobe and curl**. [Download and unzip Fretveil](https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip), then run these commands in the folder containing `deploy.py`.
+[Download and unzip Fretveil](https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip), then run these commands in the folder containing `deploy.py`. On Windows, replace `python3.12` with `py -3.12`.
 
 ```sh
 python3.12 deploy.py install
 python3.12 deploy.py start
 ```
 
-On Windows, replace `python3.12` with `py -3.12`. After the installer prints `Fretveil OK`, open the local address printed by the server. Installation and link imports need internet access. Local files work offline. Recordings and scores stay on your computer. No API key required.
+The installer prints `Fretveil OK` after the self-test. Open the local address printed by the server. Next time, run only the second command. Add `--port 0` if the port is busy. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop.
 
-<details>
-<summary><b>Solo install, environment setup and troubleshooting</b></summary>
-
-- Upgrading from an earlier version? Keep your `projects/` folder and rerun the installer after updating the code to add the link importer.
-- For solo guitar, use `python3.12 deploy.py install --solo` as the first command to skip PyTorch and the band model. Rerun the full install to enable band mode later.
-- With Conda, run `conda create -n fretveil -c conda-forge python=3.12 nodejs=22 ffmpeg=8 curl` and `conda activate fretveil`, then use `python` in the commands above. FFmpeg needs libx264, AAC and showfreqs.
-- The installer sets up `.venv` and runs a self-test with a synthetic arpeggio. Next time, run only `start`. Add `--port 0` for a free port. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop. Back up `projects/` to keep your work.
-- Tested on Apple Silicon Mac. Windows x64 and Linux x86-64 have yet to be tested on hardware. Guitar Pro 8 is optional for transcription and can open the exported scores.
+- **Solo guitar only**　Run `python3.12 deploy.py install --solo` as the first command to skip PyTorch and the band model. Rerun the full install to enable band mode later.
+- **Conda setup**　Run `conda create -n fretveil -c conda-forge python=3.12 nodejs=22 ffmpeg=8 curl` and `conda activate fretveil`, then use `python` in the commands above. FFmpeg needs libx264, AAC and showfreqs.
+- **Upgrades and backups**　Keep `projects/` and rerun the installer after updating the code. Installation and link imports need internet access. Local recordings work offline.
 
 </details>
 
+**First session**　Drop in a file or paste a link. Choose **Solo guitar** or **Band**. To work on just one passage, set **Start** and **End**. Click **Download & transcribe** or **Transcribe recording**. Playback starts automatically by default.
+
+## Hear a part. Learn a phrase.
+
+<table>
+  <tr>
+    <td colspan="2" valign="top">
+      <strong>Hear the second guitar</strong>
+      <p>Turn on <b>Solo</b> and switch parts without losing your place. Hear how the two guitars fit together, then listen to the bass, drums or keys.</p>
+      <img src="media/solo-the-band.gif" width="100%" alt="Switching between five parts reveals guitar and bass tab, drum hits and a piano roll">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/chord-chart.png" width="100%" alt="Chord changes with timestamps and bar numbers"><br>
+      <strong>Jump to a chord</strong>
+      <p>Click a chord to hear it in the recording. Press <kbd>L</kbd> to loop that bar until the change feels natural.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/bend-list.png" width="100%" alt="Bend intervals, releases and vibrato with each note’s string and fret"><br>
+      <strong>Half step or whole step?</strong>
+      <p>Choose a bend in Techniques and slow it down. Follow the arrows to bend, hold and release.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/neck-position.png" width="100%" alt="Rearranging bars 12 through 16 around the seventh fret"><br>
+      <strong>Shift a phrase</strong>
+      <p>Set the target for bars 12–16 to fret 7. Keep the same pitches and try a new fingering.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/edit-note.png" width="100%" alt="Editing a note’s string, fret, duration and hammer-on marking"><br>
+      <strong>Edit one note</strong>
+      <p>Click a number in <b>Edit tab</b> to change the fingering, duration or technique. Save a copy to keep the original.</p>
+    </td>
+  </tr>
+</table>
+
+## Still in development
+
+Treat the score as an **editable first draft**. Check these details against the recording.
+
+- **Separation**　Guitars that overlap in the stereo mix can bleed into each other or share a single part. The public version transcribes instruments only. The vocal and harmony parts in the opening GIF were prepared separately for the demo.
+- **Fingering and rhythm**　When the neck is out of view, Fretveil infers positions from audio. String choices, bend intervals and note lengths in dense chords may need edits.
+- **Inputs and platforms**　Files can be up to 4 GB. Analyze up to 20 minutes at a time. Some sites restrict access by login or region. Windows x64 and Linux x86-64 have yet to be tested on hardware.
+
+Found a mismatch? [Open an issue](https://github.com/YangLiu14/Fretveil/issues) with the bar, timestamp and what you hear.
+
 <details>
-<summary><b>Transcription limits and credits</b></summary>
+<summary>Supported links, open source credits and demos</summary>
 
-Import YouTube, Bilibili (including b23.tv and individual parts), Vimeo and SoundCloud tracks via [yt-dlp](https://github.com/yt-dlp/yt-dlp), or use a direct HTTPS media link. Use public recordings you have permission to download. If a site requires sign-in, restricts your region or blocks a request, try a local file.
+Import YouTube, Bilibili (including b23.tv and individual parts), Vimeo or SoundCloud tracks via [yt-dlp](https://github.com/yt-dlp/yt-dlp), or use a direct HTTPS media link. Use public recordings you have permission to download.
 
-Files can be up to 4 GB. Analyze up to 20 minutes at a time. If the neck is out of view, Fretveil can infer fingering from audio. Guitars that overlap in the stereo mix may share a single tab. Check fingerings, techniques and chords against the recording. This version transcribes instrumental parts.
-
-Powered by [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The first GIF shows a manually reviewed live performance. The five-part demo and the sample downloads use an original instrumental recording.
+Fretveil uses [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The live demo and bend list show a manually reviewed score. The five-part demo and sample downloads use an original instrumental recording.
 
 </details>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Install Fretveil"
+  short_description: "Install Fretveil locally and verify score and video export"
+  default_prompt: "Use $install-fretveil to install Fretveil, run its self-test and open the local studio."
