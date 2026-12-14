@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import tempfile
 from urllib.parse import urlparse
 from uuid import uuid4
 from typing import Literal
@@ -18,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import links
 from .media import MAX_BYTES, SUFFIXES
 from .pipeline import ROOT, TUNINGS, analyze, remake
 from .separate import band_available
@@ -128,24 +130,53 @@ def catalogue():
 
 
 @app.post('/api/projects')
-def upload(file: UploadFile = File(...), tuning: str = Form('Standard'), capo: int = Form(0),
+def upload(file: UploadFile | None = File(None), url: str = Form(''),
+           tuning: str = Form('Standard'), capo: int = Form(0),
            meter: int = Form(4), bpm: int | None = Form(None), hand: int | None = Form(None),
            mode: str = Form('solo'), strict: bool = Form(False),
            start: float = Form(0.), end: float | None = Form(None)):
-    filename = Path((file.filename or 'Performance').replace('\\','/')).name
-    suffix = Path(filename).suffix.lower()
-    if suffix not in SUFFIXES:
-        raise HTTPException(400, 'Choose video or audio such as MP4, MOV, WAV, MP3 or FLAC.')
+    if (file is None and not url.strip()) or (file is not None and url.strip()):
+        raise HTTPException(400, 'Choose either a file or one link.')
+    link = None
+    if file is None:
+        try:
+            link = links.parse_link(url)
+            links.check_range(start, end)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+    else:
+        filename = Path((file.filename or 'Performance').replace('\\','/')).name
+        suffix = Path(filename).suffix.lower()
+        if suffix not in SUFFIXES:
+            raise HTTPException(400, 'Choose video or audio such as MP4, MOV, WAV, MP3 or FLAC.')
     if not (mode in ("solo", "trio", "quartet", "band", "three") and tuning in TUNINGS and 0 <= capo <= 12 and 2 <= meter <= 12
             and (bpm is None or 35 <= bpm <= 240) and (hand is None or 1 <= hand <= 24-capo)):
         raise HTTPException(400, 'Check the tuning, capo, tempo, hand position and time signature.')
-    if (file.size or 0) > MAX_BYTES:
+    if file is not None and (file.size or 0) > MAX_BYTES:
         raise HTTPException(413, 'This file is over 4 GB. Trim your video or export a smaller copy.')
     if mode != 'solo' and not band_available():
         raise HTTPException(400, 'Band mode needs the full installation. Run deploy.py install and restart.')
-    title = ''.join(c for c in Path(filename).stem if c.isprintable()).strip()[:100] or 'Performance'
+
+    def clean_title(value):
+        return ''.join(c for c in value if c.isprintable()).strip()[:100] or 'Performance'
+
+    settings = dict(tuning=tuning, capo=capo, meter=meter, bpm=bpm,
+                    hand=hand if mode not in ('band','three') else None, mode=mode, strict=strict)
     folder = PROJECTS / uuid4().hex
     folder.mkdir(mode=0o700)
+    if link:
+        def import_link(report):
+            with tempfile.TemporaryDirectory(dir=folder) as work:
+                src, title, trimmed = links.fetch(link, Path(work), start, end,
+                    lambda amount, msg: report(.2 * amount, msg))
+                report(.2, 'Reading the downloaded recording')
+                # A remote section starts at zero on disk. Preserve the source time for edits.
+                analyze(src, folder, title=clean_title(title), start=0 if trimmed else start,
+                        end=None if trimmed else end, source_offset=start if trimmed else 0,
+                        report=lambda amount, msg: report(.2 + .8 * amount, msg), **settings)
+        return submit(folder, import_link)
+
+    title = clean_title(Path(filename).stem)
     src = folder / ('input' + suffix)
     try:
         with src.open('wb') as out:
@@ -153,9 +184,8 @@ def upload(file: UploadFile = File(...), tuning: str = Form('Standard'), capo: i
     except OSError as e:
         shutil.rmtree(folder, ignore_errors=True)
         raise HTTPException(507, 'Check available disk space and try again.') from e
-    return submit(folder, lambda report: analyze(src, folder, title=title, tuning=tuning,
-                  capo=capo, meter=meter, bpm=bpm, hand=hand if mode not in ('band','three') else None, report=report,
-                  mode=mode,strict=strict,start=start,end=end))
+    return submit(folder, lambda report: analyze(src, folder, title=title, start=start,
+                                                  end=end, report=report, **settings))
 
 
 @app.get('/api/status/{key}')

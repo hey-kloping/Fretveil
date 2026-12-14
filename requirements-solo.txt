@@ -7,3 +7,6 @@ onnxruntime==1.25.1
 opencv-python-headless==4.13.0.92
 pillow==13.0.0
 PyGuitarPro==0.11
+yt-dlp[default]==2026.12.6
+urllib3==2.8.0
+certifi==2026.11.20

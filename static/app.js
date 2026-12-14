@@ -469,7 +469,7 @@ function deleteProject(key){
     catch(e){error(e.message)}
   })
 }
-bind('help',()=>popup('Using Fretveil',`<p>Import a video or sound file. Choose a band lineup or Solo guitar. Clear neck views help with fingering for one guitarist. Processing runs on this computer.</p><h3>Playing with the band</h3><p>Pick an instrument above the score and press Solo to hear it alone. Select Chords to browse the progression. Export saves the selected part, its audio, or the full arrangement.</p>
+bind('help',()=>popup('Using Fretveil',`<p>Drop a local recording or paste a public YouTube or Bilibili link. Choose a band lineup or Solo guitar. Clear neck views help with fingering for one guitarist. Processing runs on this computer.</p><h3>Playing with the band</h3><p>Pick an instrument above the score and press Solo to hear it alone. Select Chords to browse the progression. Export saves the selected part, its audio, or the full arrangement.</p>
   <h3>Checking a take</h3><p>Click a number to jump to that note. Use Edit tab to change a fret, technique or hold length, then save a copy. Export opens the score in Guitar Pro 8 or saves a synchronized MP4.</p>
   <h3>Positions and holds</h3><p>The Beats column shows the written length of each sounding string. Select a guitar before exporting its practice video. Edit tab → Neck position adjusts fingering for a range of bars. Export → Note timings includes the release time and written length of every note.</p>
   <h3>Two guitars</h3><p>Use the info button beside the title to mark picking hands or fret positions. Hollow markers indicate an inferred player. A filled marker means a visual cue favored this player, with no guarantee of the precise string.</p>
@@ -681,25 +681,43 @@ bind('save',async()=>{
   }catch(e){error(e.message)}
 })
 
-function importVideo(picked=null){
+function importVideo(picked=null,previous=null){
   file=null
   const options=Object.keys(projects.tunings).map(t=>`<option>${escapeText(t)}</option>`).join('')
   popup('Import recording',`<form id="setup">
+    <div class="sourceTabs" role="group" aria-label="Recording source">
+      <button type="button" id="localTab" aria-pressed="true">${icon('folder-open')}Local file</button>
+      <button type="button" id="urlTab" aria-pressed="false">${icon('external-link')}Paste link</button>
+    </div>
+    <button id="zone" type="button">${icon('upload')}<span>Drop video or audio here, or browse</span><small>Video or audio · up to 4 GB</small></button>
+    <div id="linkBox" hidden>
+      <label for="recordingUrl">Video or audio link</label>
+      <input type="text" id="recordingUrl" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="4096" placeholder="Paste a YouTube or Bilibili link" aria-describedby="linkHint">
+      <small id="linkHint">YouTube, Bilibili, Vimeo, SoundCloud or direct HTTPS media. Use public recordings you have permission to download.</small>
+    </div>
     <div class="pickMode"><label><input name="setting" type="radio" value="band" ${projects.bandAvailable===false?'disabled':'checked'}>Band</label><label><input name="setting" type="radio" value="solo" ${projects.bandAvailable===false?'checked':''}>Solo guitar</label></div>
     <div class="fields lineup"><label>Lineup<select id="lineup" name="mode"><option value="trio">Trio · Guitar, bass and drums</option><option value="quartet">Quartet · Guitar, bass, drums and keys</option><option value="band">Two guitars, bass, drums and keys</option><option value="three">Three guitars, bass and drums</option></select></label></div>
     <p id="hint"></p>
-    <button id="zone" type="button">${icon('upload')}<span>Drop video or audio here, or browse</span><small>Video, WAV, MP3, FLAC and more · 4 GB · 20 min per clip</small></button>
+    <details id="setupDetails"><summary>Instrument &amp; tempo</summary>
     <div class="fields">
       <label>Tuning<select name="tuning">${options}</select></label>
       <label>Capo<select name="capo">${Array.from({length:13},(_,i)=>`<option value="${i}">${i?'Fret '+i:'No capo'}</option>`).join('')}</select></label>
       <label>Tempo (BPM)<input name="bpm" type="number" min="35" max="240" placeholder="Auto"></label>
       <label>Time signature<select name="meter">${[2,3,4,5,6,7,8,9,10,11,12].map(i=>`<option value="${i}" ${i===4?'selected':''}>${i}/4</option>`).join('')}</select></label>
     </div>
-    <div class="fields trim"><label>Start<input name="start" inputmode="decimal" placeholder="00:00"></label><label>End<input name="end" inputmode="decimal" placeholder="End of recording"></label></div>
     <div id="soloFields" hidden><label class="check"><input type="checkbox" name="strict" value="true">Require a visible fretboard</label>
     <details><summary>Hand position</summary><div class="fields"><label>Preferred fret<input type="number" name="hand" min="1" max="24" placeholder="Auto"></label></div><small>For a phrase played in one position, enter the fret nearest your fingers, counting from the capo.</small></details></div>
+    </details>
+    <div class="fields trim"><label>Start<input name="start" inputmode="decimal" placeholder="00:00"></label><label>End<input name="end" inputmode="decimal" placeholder="End of recording"></label></div>
+    <div class="importPrefs"><label class="check"><input type="checkbox" id="playAfter" checked>Play when ready</label><small>20 min per clip</small></div>
     <p id="invalid" class="danger" role="alert"></p><div class="actions"><button type="submit" class="primary" id="start">Choose recording</button></div>
     </form>`)
+  bind('localTab',()=>chooseSource(false))
+  bind('urlTab',()=>chooseSource(true))
+  $('recordingUrl').oninput=()=>{
+    $('invalid').textContent=''
+    $('start').disabled=!$('recordingUrl').value.trim()
+  }
   function modeHint(){
     const band=$('setup').elements.setting.value==='band'
     const pair=band && $('lineup').value==='band'
@@ -713,14 +731,29 @@ function importVideo(picked=null){
   }
   for(const r of $('setup').elements.setting)r.onchange=modeHint
   $('lineup').onchange=modeHint
+  if(previous){
+    for(const name of ['mode','capo','bpm','tuning','hand','meter','start','end']){
+      const value=previous.get(name)
+      if(value!==null && (name!=='mode'||value!=='solo'))$('setup').querySelector('[name="'+name+'"]').value=value
+    }
+    $('setup').elements.setting.value=previous.get('mode')==='solo'?'solo':'band'
+    $('setup').elements.strict.checked=previous.has('strict')
+    if(previous.has('strict')||previous.has('hand'))$('setupDetails').open=true
+  }
   modeHint()
   $('choose').value=''
   bind('zone',()=>$('choose').click())
   $('choose').onchange=e=>setFile(e.target.files[0])
   $('setup').onsubmit=e=>{
     e.preventDefault()
-    if(!file){$('choose').click();return}
+    const remote=!$('linkBox').hidden
+    if(!remote&&!file){$('choose').click();return}
     const data=new FormData(e.target)
+    if(remote){
+      const url=$('recordingUrl').value.trim()
+      if(!url){$('recordingUrl').focus();return}
+      data.set('url',url)
+    }else data.set('file',file)
     if(data.get('setting')==='solo')data.set('mode','solo')
     data.delete('setting')
     if(['three','band'].includes(data.get('mode'))){data.delete('hand');data.delete('strict')}
@@ -735,22 +768,44 @@ function importVideo(picked=null){
       }
       data.set(k,raw.split(':').reduce((a,v)=>a*60+Number(v),0))
     }
-    data.append('file',file)
-    send(data)
+    if(data.has('end')){
+      const span=Number(data.get('end'))-Number(data.get('start')||0)
+      if(span<1||span>1200){$('invalid').textContent='Choose a clip between 1 second and 20 minutes.';return}
+    }
+    send(data,$('playAfter').checked)
   }
-  if(picked)setFile(picked)
+  if(typeof picked==='string')chooseSource(true,picked)
+  else if(picked)setFile(picked)
+}
+function chooseSource(remote,value){
+  $('localTab').setAttribute('aria-pressed',!remote)
+  $('urlTab').setAttribute('aria-pressed',remote)
+  $('zone').hidden=remote
+  $('linkBox').hidden=!remote
+  $('invalid').textContent=''
+  if(remote){
+    const input=$('recordingUrl')
+    if(value!==undefined)input.value=value
+    $('start').textContent='Download & transcribe'
+    $('start').disabled=!input.value.trim()
+    input.focus()
+  }else if(file)fileSummary()
+  else{$('start').textContent='Choose recording';$('start').disabled=false}
 }
 function setFile(picked){
   if(!picked)return
   file=picked
-  $('zone').innerHTML=icon('file-video')+'<span>'+escapeText(picked.name)+'</span><small>'+ (picked.size/1024**2).toFixed(1)+' MB · Choose another file</small>'
+  chooseSource(false)
+}
+function fileSummary(){
+  $('zone').innerHTML=icon('file-video')+'<span>'+escapeText(file.name)+'</span><small>'+ (file.size/1024**2).toFixed(1)+' MB · Choose another file</small>'
   $('start').textContent='Transcribe recording'
   const big=file.size>4*1024**3
   $('invalid').textContent=big?'File exceeds 4 GB. Trim it or export a smaller copy.':''
   $('start').disabled=big
 }
-function progressPopup(){
-  popup('Preparing your score',`<p id="taskLabel" role="status">Copying the recording locally</p><progress id="progress" value="0" max="1"></progress>
+function progressPopup(label='Preparing your recording'){
+  popup('Preparing your score',`<p id="taskLabel" role="status">${escapeText(label)}</p><progress id="progress" value="0" max="1"></progress>
     <small>Processing on this computer</small><div class="actions"><button id="cancel">Cancel</button></div>`, true)
   bind('cancel',async()=>{
     $('cancel').disabled=true
@@ -761,12 +816,15 @@ function progressPopup(){
     }
   })
 }
-function send(data){
-  progressPopup()
+function send(data,autoplay){
+  progressPopup(data.has('url')?'Checking the recording link':'Copying the recording locally')
   const req=uploading=new XMLHttpRequest()
   req.open('POST','/api/projects')
   req.upload.onprogress=e=>{if(e.lengthComputable) $('progress').value=.05*e.loaded/e.total}
-  const retry=()=>importVideo(file)
+  const retry=()=>{
+    importVideo(data.get('url')||data.get('file'),data)
+    $('playAfter').checked=autoplay
+  }
   req.onabort=()=>{uploading=null;modal.close()}
   req.onerror=()=>{uploading=null;error('The studio is offline. Reopen Fretveil and try again.',retry)}
   req.onload=()=>{
@@ -777,11 +835,11 @@ function send(data){
       error(typeof msg==='string'?msg:'Could not read the recording. Check the file and settings.',retry)
       return
     }
-    monitor(JSON.parse(req.responseText).id,retry)
+    monitor(JSON.parse(req.responseText).id,retry,autoplay)
   }
   req.send(data)
 }
-async function monitor(id,retry){
+async function monitor(id,retry,autoplay=false){
   pending=id
   sessionStorage.setItem('task',id)
   progressPopup()
@@ -794,6 +852,9 @@ async function monitor(id,retry){
         await load(id)
         notify(record.guitarSplit==='combined'?'The guitars overlap. Saved one combined guitar part.':'Guitar Pro score and video ready')
         file=null
+        if(autoplay && !document.hidden){
+          video.play().catch(()=>notify('Score ready. Press Play to start the recording.'))
+        }
         return
       }
       if(state.state==='cancelled'){modal.close();return}
@@ -804,11 +865,30 @@ async function monitor(id,retry){
   finally{pending=null;sessionStorage.removeItem('task')}
 }
 bind('import',()=>confirmLeave(()=>importVideo()))
-document.addEventListener('dragover',e=>{
-  if(!e.dataTransfer.types.includes('Files'))return
+function acceptsRecording(){
+  return projects && !pending && !uploading && (!modal.open || $('setup'))
+}
+function receiveRecording(picked){
+  if(!picked || !acceptsRecording())return
+  if(modal.open){
+    if(typeof picked==='string')chooseSource(true,picked)
+    else setFile(picked)
+  }else confirmLeave(()=>importVideo(picked))
+}
+document.addEventListener('paste',e=>{
+  if(!acceptsRecording()||e.target.closest?.('#recordingUrl,textarea,[contenteditable]'))return
+  const text=e.clipboardData?.getData('text/plain')||''
+  if(!/https?:\/\//i.test(text))return
   e.preventDefault()
-  if($('zone'))$('zone').classList.add('over')
-  else if(!modal.open)$('drop').hidden=false
+  receiveRecording(text.trim())
+})
+document.addEventListener('dragover',e=>{
+  const types=e.dataTransfer.types
+  if(!types.includes('Files')&&!types.includes('text/uri-list')&&!types.includes('text/plain'))return
+  e.preventDefault()
+  if(!acceptsRecording())return
+  if(modal.open)$('zone').classList.add('over')
+  else $('drop').hidden=false
 })
 document.addEventListener('dragleave',e=>{
   if(!e.relatedTarget){$('drop').hidden=true;$('zone')?.classList.remove('over')}
@@ -816,10 +896,11 @@ document.addEventListener('dragleave',e=>{
 document.addEventListener('drop',e=>{
   e.preventDefault()
   $('drop').hidden=true
-  const f=e.dataTransfer.files[0]
-  if(!f || pending || uploading)return
-  if($('zone')){$('zone').classList.remove('over');setFile(f)}
-  else if(!modal.open)confirmLeave(()=>importVideo(f))
+  $('zone')?.classList.remove('over')
+  const file=e.dataTransfer.files[0]
+  const text=e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(l=>/^https?:/i.test(l))||e.dataTransfer.getData('text/plain')
+  if(file)receiveRecording(file)
+  else if(/https?:\/\//i.test(text))receiveRecording(text.trim())
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeMenu()

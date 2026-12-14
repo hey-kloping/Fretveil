@@ -185,7 +185,7 @@ def annotate_guitars(song, source, stems, hints=(), *, continuous=True):
 
 
 def analyze(src, folder, *, title, report, tuning='Standard', capo=0, meter=4, bpm=None,
-            demo=False, hand=None, mode='solo', start=0., end=None, strict=False):
+            demo=False, hand=None, mode='solo', start=0., end=None, strict=False, source_offset=0.):
     from .vision import inspect_video
     info = media.probe(src, start=start, end=end)
     report(.01, 'Reading the recording')
@@ -222,7 +222,7 @@ def analyze(src, folder, *, title, report, tuning='Standard', capo=0, meter=4, b
         song = transcribe(str(audio), tuning=TUNINGS[tuning], capo=capo, bpm=bpm,
                           meter=meter, hints=hints, progress=stage(report, .28, .51))
     song.update(title=title, tuning=TUNINGS[tuning], capo=capo, tuningName=tuning,
-                mode=mode, audioOnly=audio_only, clipStart=start, duration=seconds,
+                mode=mode, audioOnly=audio_only, clipStart=source_offset+start, duration=seconds,
                 waveform=media.waveform(target), demo=demo, hand=hand, visionReason=reason,
                 visibility={k:int(vision[k]) for k in ('detected','samples')},
                 hintCount=len(vision.get('hints') or []))
