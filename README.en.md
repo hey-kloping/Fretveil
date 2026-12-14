@@ -53,6 +53,7 @@ The installer prints `Fretveil OK` after the self-test. Open the local address p
     <td colspan="2" valign="top">
       <strong>Fix a note as soon as you hear it</strong>
       <p>Open <b>Score editor</b> and select a note on the staff, tab or Jianpu. Drag its block to change pitch or timing. Pull the right edge to resize it. Switch between <b>Original / Score / Solo</b> to compare the recording, synthesized arrangement and current part. <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Studio-Example.mid">Try the five-part MIDI example</a></p>
+      <p><b>Choose a sound for each part.</b> Use <b>Part sound</b> to try electric piano, or pair a steel-string guitar with a clean electric. <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Instrument-Preview.mp3">Hear the 12-second mix</a> · <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Instrument-Preview.mid">Try the same MIDI</a></p>
       <img src="media/score-editor.png" width="100%" alt="E4 selected on the staff and piano roll with its duration and velocity in the inspector">
       <p>Box-select a phrase to copy, transpose or quantize. Drafts save locally. Choose <b>Save version</b> to keep all parts together before using <b>Export</b>. Revisit earlier takes in <b>Versions</b>.</p>
     </td>
@@ -112,6 +113,8 @@ Found a mismatch? [Open an issue](https://github.com/hey-kloping/Fretveil/issues
 <summary>Supported links, open source credits and demos</summary>
 
 Import YouTube, Bilibili (including b23.tv and individual parts), Vimeo or SoundCloud tracks via [yt-dlp](https://github.com/yt-dlp/yt-dlp), or use a direct HTTPS media link. Use public recordings you have permission to download.
+
+MIDI playback uses [SpessaSynth Core](https://github.com/spessasus/spessasynth_core). Setup downloads and verifies S. Christian Collins’ [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) (about 31 MB, [license](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt)) for offline use. If unavailable, Fretveil uses the Sonivox bank included with alphaTab. The editor footer shows the active bank. Choose **Save version** to render a fresh mix of an older MIDI project. Exported MIDI stores program numbers, so other players may sound different.
 
 MIDI interchange uses [Mido](https://github.com/mido/mido). The PDF renderer uses [alphaTab](https://github.com/CoderLine/alphaTab) and [SVG-to-PDFKit](https://github.com/alafr/SVG-to-PDFKit). Fretveil uses [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, [PDFKit](https://github.com/foliojs/pdfkit) for numbered scores, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The live demo and bend list show a manually reviewed score. The five-part demo and sample downloads use an original instrumental recording.
 

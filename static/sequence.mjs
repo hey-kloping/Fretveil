@@ -48,6 +48,7 @@ function checkLinks(notes){
 
 export class Sequence {
   constructor(song,draft={}){
+    this.timing={bpm:song.bpm,anchors:song.anchors}
     this.clock=timeMap(song)
     this.meter=song.meter
     this.bar=song.meter*480
@@ -66,7 +67,8 @@ export class Sequence {
         if(delta.index==null)notes.push(makeNote(delta,null,this.uid++))
         else notes[delta.index]=delta.remove?null:makeNote(delta,delta.index,original[delta.index].id)
       }
-      return {...part,original,notes:notes.filter(Boolean).sort(sortNotes)}
+      const initial=part.program??(!song.tracks?25:undefined)
+      return {...part,initial,program:draft.programs?.[part.id]??initial,original,notes:notes.filter(Boolean).sort(sortNotes)}
     })
     this.focus(draft.part)
   }
@@ -85,21 +87,35 @@ export class Sequence {
     }
     return parts
   }
-  snapshot(){return {part:this.part.id,notes:this.part.notes,ids:[...this.selected]}}
+  programs(){
+    return Object.fromEntries(this.parts.filter(p=>p.program!==p.initial).map(p=>[p.id,p.program]))
+  }
+  sound(program){
+    if(this.part.program===program)return false
+    this.remember()
+    this.part.program=program
+  }
+  snapshot(){return {part:this.part.id,program:this.part.program,notes:this.part.notes,ids:[...this.selected]}}
   undo(redo=false){
     const [from,to]=redo?[this.future,this.past]:[this.past,this.future]
     if(!from.length)return false
     const old=from.pop()
     const p=this.parts.find(p=>p.id===old.part)
-    to.push({part:p.id,notes:p.notes,ids:this.part===p?[...this.selected]:[]})
+    to.push({part:p.id,program:p.program,notes:p.notes,ids:this.part===p?[...this.selected]:[]})
     this.focus(p.id)
     this.part.notes=old.notes
+    this.part.program=old.program
     this.selected=new Set(old.ids)
     return true
   }
   change(fn){
     if(!this.selected.size)throw Error('Select a note first.')
     this.replace(this.picked.map(n=>fn({...n})).filter(Boolean),this.selected)
+  }
+  remember(){
+    this.past.push(this.snapshot())
+    if(this.past.length>100)this.past.shift()
+    this.future=[]
   }
   replace(added,removed=new Set()){
     const p=this.part,fretted=p.tuning.length
@@ -126,9 +142,7 @@ export class Sequence {
       chosen.push(n)
     }
     const next=[...keep,...chosen].sort(sortNotes)
-    this.past.push(this.snapshot())
-    if(this.past.length>100)this.past.shift()
-    this.future=[]
+    this.remember()
     p.notes=fretted?checkLinks(next):next
     this.selected=new Set(chosen.map(n=>n.id))
   }

@@ -1,4 +1,5 @@
 import {Sequence,limits,label} from './sequence.mjs'
+import {programFor,soundChoices,sounds} from './instruments.mjs'
 import {Listen} from './listen.mjs'
 import {page} from './music-view.mjs'
 import {keys} from './jianpu.mjs'
@@ -9,6 +10,20 @@ const icon=name=>`<svg class="ic" aria-hidden="true"><use href="/icons.svg#${nam
 const button=(id,name,hint,text='')=>`<button class="plain ${text?'':'icon'}" id="ed${id}" aria-label="${hint}" title="${hint}">${icon(name)}${text}</button>`
 const options=(list,k)=>list.map(([a,b])=>`<option value="${a}" ${String(a)===String(k)?'selected':''}>${esc(b)}</option>`).join('')
 const choice=(id,name,values,k)=>`<select id="ed${id}" title="${name}" aria-label="${name}">${options(values,k)}</select>`
+const gmFamilies=['Pianos','Chromatic percussion','Organs','Guitars','Bass','Strings','Ensemble','Brass',
+  'Reeds','Pipes','Synth leads','Synth pads','Synth effects','World','Percussion','Sound effects']
+function soundMenu(part,bank){
+  const choices=soundChoices(part,bank)
+  const selected=programFor(part)
+  if(part.kind==='drums'||!bank)return options(choices,selected)
+  const groups=new Map()
+  for(const [key,name] of choices){
+    const group=sounds[part.kind]?.some(([k])=>key===k)?'Suggested':gmFamilies[key>>3]
+    if(!groups.has(group))groups.set(group,[])
+    groups.get(group).push([key,name])
+  }
+  return [...groups].map(([title,items])=>`<optgroup label="${title}">${options(items,selected)}</optgroup>`).join('')
+}
 const clamp=(x,low,high)=>Math.min(high,Math.max(low,x))
 const beats=n=>+(n/480).toFixed(4)
 const on=(id,fn)=>$('ed'+id).onclick=fn
@@ -62,13 +77,17 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
       </div>
       <aside id="edPanel"></aside>
     </div>
-    <div class="edFooter"><span id="edHint"></span><span class="spacer"></span><span>${record.bpm} BPM　 ${record.meter}/4</span>${button('Help','circle-help','Editor shortcuts')}</div>
+    <div class="edFooter"><span id="edHint"></span><span class="spacer"></span><span id="edBank" title="Local instrument library">Loading sounds…</span><span>${record.bpm} BPM　 ${record.meter}/4</span>${button('Help','circle-help','Editor shortcuts')}</div>
     <audio id="edAudio" preload="auto" src="/api/${url}/source.mp4"></audio>
     <dialog id="edDialog"></dialog>`
   document.body.append(node)
   document.body.classList.add('writing')
   $('studio').inert=document.querySelector('header').inert=true
-  const media=$('edAudio'), listen=new Listen(seq,media), panel=$('edPanel'), area=$('edGridArea'), paper=$('edPaper'), scale=$('edScale'), box=$('edPage'), dialog=$('edDialog')
+  const media=$('edAudio'), listen=new Listen(seq,media,notify,text=>{
+    $('edBank').textContent=text
+    if($('edSound'))$('edSound').innerHTML=soundMenu(seq.part,listen.presets)
+  })
+  const panel=$('edPanel'), area=$('edGridArea'), paper=$('edPaper'), scale=$('edScale'), box=$('edPage'), dialog=$('edDialog')
   let grid=120, draw=false, loop=false, bars=Math.max(1,Math.min(3,Math.floor(box.clientWidth/(seq.meter*88))))
   let layout, first=0,frame,timer,revision=draft.revision,dirty=false,sending,busy=false,drag,disposed=false
   const snap=x=>Math.round(x/grid)*grid
@@ -81,7 +100,7 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
     for(const b of node.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===v)
   }
   function data(){
-    return {parts:seq.changes(),tick:Math.round(cursor),part:seq.part.id,key,revision}
+    return {parts:seq.changes(),programs:seq.programs(),tick:Math.round(cursor),part:seq.part.id,key,revision}
   }
   const status=text=>$('edStatus').textContent=text
   async function persist(){
@@ -204,7 +223,7 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
   on('Help',()=>modal('Score editor',`<p>Choose a note on the score or piano roll. Drag it to change pitch and timing, or pull its right edge to change the hold. Double-click empty space in the roll to add a note.</p>
     <p>Drag a box to select a phrase. Shift-click to toggle notes. Click the ruler to place the cursor, then paste or play.</p>
     <h3>Shortcuts</h3><p>Space · Play or pause<br>V / P · Select or draw<br>↑ ↓ · Transpose by a semitone (Shift for octave)<br>← → · Move by the grid step<br>Q · Quantize starts and lengths<br>Delete · Remove notes<br>⌘ / Ctrl + A, C, V, Z · Select all, copy, paste, undo<br>Shift + ⌘ / Ctrl + Z · Redo<br>⌘ / Ctrl + S · Save version</p>
-    <p>Original plays the source. Score plays the edited ensemble. Solo plays just this part. Drafts are stored locally. Save a version to export changes.</p>`))
+    <p>Use Part sound to audition a different instrument. Save a version to keep the choice in MIDI. Original plays the source. Score plays the edited ensemble. Solo plays just this part. Drafts are stored locally. Save a version to export changes.</p>`))
   function setCursor(t,move=true){
     cursor=clamp(Math.round(t),0,Math.min(seq.last-1,seq.bars*seq.bar-1))
     if(move){
@@ -241,12 +260,19 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
   }
   media.onplay=()=>{cancelAnimationFrame(frame);$('edPlay').innerHTML=icon('pause');playback()}
   media.onpause=()=>{cancelAnimationFrame(frame);listen.reset();$('edPlay').innerHTML=icon('play')}
-  media.onwaiting=media.onseeking=()=>listen.reset()
+  media.onwaiting=media.onseeking=()=>{if(!media.paused)listen.reset()}
   media.onended=()=>{setCursor(loop?layout.start:0);if(loop)toggle()}
-  function toggle(){
+  let playRequested=false
+  async function toggle(){
+    if(!media.paused){media.pause();return}
+    if(playRequested){playRequested=false;return}
+    playRequested=true
     listen.enable()
-    if(media.paused)media.play().catch(()=>notify('Playback unavailable. Reopen the project.'))
-    else media.pause()
+    if(listen.mode!=='original'&&!await listen.ready){playRequested=false;return}
+    if(!playRequested||disposed)return
+    playRequested=false
+    listen.reset()
+    media.play().catch(()=>notify('Playback unavailable. Reopen the project.'))
   }
   on('Play',toggle)
   on('Loop',()=>{loop=!loop;pressed('Loop',loop)})
@@ -343,10 +369,12 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
     const [lo,hi]=limits(p)
     const pitchList=Array.from({length:hi-lo+1},(_,i)=>[lo+i,label(p,lo+i)+' · '+(lo+i)])
     const list=[['','Normal'],['bend','Bend'],['hammer','Hammer-on'],['pull','Pull-off'],['slide','Slide'],['vibrato','Vibrato'],['palmMute','Palm mute']]
+    const initial=programFor({...p,program:p.initial})
     panel.innerHTML=`<div class="edEyebrow">${n?'Selection':'Inspector'}</div>
       <div class="edPitch">${single?esc(label(p,n.midi)):n?notes.length+' notes':esc(p.name)}</div>
       <small>${n?'Bar '+(barOf(n.tick)+1)+' · Beat '+beats(n.tick%seq.bar+480):p.notes.length+' notes'}</small>
       <div class="edFields">
+        <label>Part sound<select id="edSound" title="Part sound" aria-label="Part sound">${soundMenu(p,listen.presets)}</select></label>
         ${!n?'<p>Select a note in either view to edit pitch, timing and dynamics.</p>':''}
         ${single?select('Pitch',p.kind==='drums'?'Drum':'Pitch',pitchList,n.midi):''}
         ${single?field('Start','Beat in bar',beats(n.tick%seq.bar+480),1,seq.meter+1,'any'):''}
@@ -361,6 +389,12 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
       ${n?`<div class="edMoves"><span>${p.kind==='drums'?'Drum key':'Transpose'}</span>${button('Down','minus','Down one semitone')}${button('Up','plus','Up one semitone')}</div>
         <div class="edMoves"><span>Shift by grid</span>${button('Left','chevron-left','Move left')}${button('Right','chevron-right','Move right')}</div>`:''}
       <button id="edAll" class="plain">Select all in view</button>`
+    $('edSound').onchange=e=>{
+      const value=Number(e.target.value)
+      change(()=>seq.sound(value===initial?p.initial:value),false)
+      const demo=p.kind==='drums'?[{midi:36},{midi:42},{midi:38}]:[{midi:p.kind==='bass'?40:64}]
+      listen.tap(notes.length?notes:demo)
+    }
     on('All',()=>{seq.selected=new Set(visible().map(n=>n.id));selection()})
     if(!n)return
     const edit=(id,fn)=>{

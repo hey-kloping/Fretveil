@@ -1,82 +1,120 @@
-// The source media is the master clock, including during seeks, loops and A/B.
-// Schedule note attacks a little ahead of playback; stop stale voices on edits.
+// The media element remains the transport. A worker renders short blocks
+// ahead of it so the UI never has to synthesize sound or load samples.
 export class Listen {
-  constructor(seq,media){
+  constructor(seq,media,notify,status){
     this.seq=seq
     this.media=media
-    this.nodes=new Set()
+    this.nodes=new Map()
     this.mode='solo'
+    this.token=0
     this.reset()
+    this.worker=new Worker('/sampler-worker.mjs',{type:'module'})
+    this.ready=new Promise(resolve=>{
+      this.resolve=resolve
+      this.worker.onerror=()=>this.fail()
+      this.fail=()=>{
+        if(this.failed||this.closed)return
+        this.failed=true
+        this.reset()
+        if(this.mode!=='original')media.pause()
+        status('Audio unavailable')
+        notify('Instrument playback unavailable. Run the installer again to restore the sound library.')
+        resolve(false)
+      }
+      this.worker.onmessage=({data})=>{
+        if(data.type==='error'){console.error(data.message);this.fail()}
+        else if(data.type==='ready'){this.presets=data.presets;status(data.name);resolve(true)}
+        else if(data.token===this.token)this.playBlock(data)
+      }
+    })
+    this.worker.postMessage({type:'load'})
   }
   enable(){
     if(!this.ctx){
       const ctx=this.ctx=new AudioContext()
       this.bus=ctx.createDynamicsCompressor()
+      this.bus.threshold.value=-4
+      this.bus.knee.value=6
+      this.bus.ratio.value=4
       this.bus.connect(ctx.destination)
-      this.noise=ctx.createBuffer(1,Math.floor(.5*ctx.sampleRate),ctx.sampleRate)
-      const channel=this.noise.getChannelData(0)
-      for(let i=0;i<channel.length;i++)channel[i]=Math.random()*2-1
+      this.count=Math.round(ctx.sampleRate*.18)
     }
     if(this.ctx.state==='suspended')this.ctx.resume()
   }
-  voice(n,p,delay,duration,offset=0){
-    const c=this.ctx, at=c.currentTime+Math.max(0,delay), drum=p.kind==='drums', kick=drum&&n.midi<=36
-    const volume=c.createGain(), end=at+Math.max(.035,drum?(kick?.25:n.midi===46?.32:.13):duration)
-    const hz=440*2**((n.midi-69)/12), level=.135*(n.velocity||88)/100
-    const source=drum&&!kick?c.createBufferSource():c.createOscillator()
-    if(drum&&!kick){
-      source.buffer=this.noise
-      const filter=c.createBiquadFilter()
-      filter.type='highpass'
-      filter.frequency.value=[42,46,44,49,51].includes(n.midi)?5200:850
-      source.connect(filter).connect(volume)
-    }else{
-      source.type=kick||p.kind==='vocal'?'sine':'triangle'
-      source.frequency.setValueAtTime(kick?145:hz,at)
-      if(kick)source.frequency.exponentialRampToValueAtTime(42,at+.14)
-      if(n.bend)for(const [x,y] of n.bend)
-        source.frequency.linearRampToValueAtTime(hz*2**(y/12),at+Math.max(0,x/60*(duration+offset)-offset))
+  playBlock({type,mix,frame}){
+    const c=this.ctx,tap=type==='tap',rate=c.sampleRate
+    if(!tap){
+      this.pending=false
+      if(this.media.paused||this.media.seeking)return
     }
-    if(!drum||kick)source.connect(volume)
-    const env=volume.gain
-    env.setValueAtTime(0,at)
-    env.linearRampToValueAtTime(kick?level*1.7:level,at+.007)
-    if(!drum)env.exponentialRampToValueAtTime(level*(p.kind==='vocal'?.84:n.technique==='palmMute'?.02:.31),end-.015)
-    env.exponentialRampToValueAtTime(.0001,end+.015)
-    volume.connect(this.bus)
-    this.nodes.add(source)
-    source.onended=()=>{this.nodes.delete(source);volume.disconnect()}
-    source.start(at)
-    source.stop(end+.02)
+    const buffer=c.createBuffer(2,mix[0].length,rate)
+    for(let ch=0;ch<2;ch++){
+      if(tap)for(let i=1;i<=rate*.05;i++)mix[ch][mix[ch].length-i]*=i/(rate*.05)
+      buffer.copyToChannel(mix[ch],ch)
+    }
+    const due=tap?c.currentTime:c.currentTime+(this.start-this.media.currentTime)/this.speed+frame/rate
+    // Keep adjacent blocks sample-contiguous. On a stall, drop stale PCM.
+    const at=this.next!=null&&Math.abs(due-this.next)<.065?this.next:due
+    const offset=frame===0?0:Math.max(0,c.currentTime-at)
+    if(offset>=buffer.duration)return
+    const when=Math.max(c.currentTime,at)
+    if(!tap)this.next=when+buffer.duration-offset
+    const source=c.createBufferSource(),gain=c.createGain()
+    source.buffer=buffer
+    source.connect(gain).connect(this.bus)
+    this.nodes.set(source,gain)
+    source.onended=()=>{this.nodes.delete(source);source.disconnect();gain.disconnect()}
+    source.start(when,offset)
   }
-  tap(notes){
-    if(!this.media.paused)return
+  async tap(notes){
+    if(!this.media.paused||!notes.length)return
     this.enable()
-    for(const n of notes.slice(0,8))this.voice(n,this.seq.part,0,.26)
+    this.reset()
+    const token=this.token
+    if(!await this.ready||token!==this.token||!this.media.paused)return
+    const rate=this.ctx.sampleRate
+    const {id,kind,program}=this.seq.part
+    const part={id,kind,program,notes:notes.slice(0,8).map(n=>({...n,tick:0,ticks:365,letRing:false}))}
+    this.worker.postMessage({type:'tap',token,rate,start:0,speed:1,count:Math.round(rate*.72),
+      song:{anchors:[[0,0]],bpm:120,tracks:[part]}})
   }
   reset(){
-    for(const s of this.nodes)s.stop()
+    this.token++
+    for(const [source,gain] of this.nodes){
+      const now=this.ctx.currentTime
+      gain.gain.setValueAtTime(1,now)
+      gain.gain.linearRampToValueAtTime(0,now+.008)
+      source.stop(now+.009)
+    }
     this.nodes.clear()
-    this.until=null
+    this.until=this.next=null
+    this.pending=false
     this.media.muted=this.mode!=='original'
   }
   step(){
-    if(!this.ctx||this.media.paused||this.media.seeking||this.media.readyState<3||this.mode==='original')return
-    const now=this.media.currentTime, rate=this.media.playbackRate, clock=this.seq.clock
-    if(this.until!==null&&(now<this.until-.17||now>this.until+.03))this.reset()
-    const until=now+.105*rate, from=this.until??now
-    for(const p of this.mode==='solo'?[this.seq.part]:this.seq.parts){
-      if(this.until===null)p.cursor=0
-      while(p.cursor<p.notes.length){
-        const n=p.notes[p.cursor], t=clock.time(n.tick)
-        if(t>=until)break
-        p.cursor++
-        const end=clock.time(n.tick+n.ticks)
-        if(end<=now || (t<from&&this.until!==null) || (p.kind==='drums'&&now-t>.05))continue
-        this.voice(n,p,(t-now)/rate,(end-Math.max(t,now))/rate,Math.max(0,now-t)/rate)
-      }
+    const m=this.media
+    if(!this.ctx||m.paused||m.seeking||m.readyState<3||this.mode==='original'||this.failed)return
+    const now=m.currentTime
+    if(this.until!==null&&(now>this.until+.08||now<this.until-.75*this.speed||this.speed!==m.playbackRate))this.reset()
+    if(this.pending||(this.until!==null&&this.until>now+.35*this.speed))return
+    const request={type:'render',token:this.token,count:this.count}
+    if(this.until===null){
+      this.speed=m.playbackRate
+      this.start=this.until=now
+      const parts=this.mode==='solo'?[this.seq.part]:this.seq.parts
+      const tracks=parts.map(({id,kind,program,notes,controllers,pedals})=>({id,kind,program,notes,controllers,pedals}))
+      Object.assign(request,{type:'start',rate:this.ctx.sampleRate,start:now,speed:this.speed,
+        song:{...this.seq.timing,tracks}})
     }
-    this.until=until
+    this.pending=true
+    this.until+=this.count/this.ctx.sampleRate*this.speed
+    this.worker.postMessage(request)
   }
-  destroy(){this.reset();this.ctx?.close()}
+  destroy(){
+    this.closed=true
+    this.reset()
+    this.resolve(false)
+    this.worker.terminate()
+    this.ctx?.close()
+  }
 }

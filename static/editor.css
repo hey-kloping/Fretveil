@@ -63,7 +63,7 @@ body.writing{overflow:hidden}
 .edFields,.edMoves{border-top:1px solid #35373a;padding:14px 0}
 .edFields{display:grid;grid-template-columns:1fr 1fr;gap:13px 9px;margin-top:18px}
 .edFields label,#edForm label{display:grid;min-width:0;color:#b8bbc1;font-size:12px;gap:5px}
-.edFields p,.edFields label:has(#edTech),.edFields label:has(#edBend){grid-column:1/-1}
+.edFields p,.edFields label:has(#edSound),.edFields label:has(#edTech),.edFields label:has(#edBend){grid-column:1/-1}
 .edFields p{margin:0}
 .edFields input,.edFields select{width:100%}
 .edFields .edCheck{display:flex;align-items:center}

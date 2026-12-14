@@ -19,12 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import links, editor, midi
+from . import links, editor, midi, soundfont
 from .media import MAX_BYTES, SUFFIXES
 from .pipeline import ROOT, TUNINGS, analyze, remake
 from .separate import band_available
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(soundfont.router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost','127.0.0.1','testserver'])
 PROJECTS = ROOT / 'projects'
 DEMO = ROOT / 'samples' / 'demo'
@@ -51,6 +52,9 @@ async def local_only(request: Request, call_next):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Content-Security-Policy'] = ("default-src 'self'; media-src 'self' blob:; "
         "img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'")
+    if request.url.path == "/sampler-worker.mjs":
+        # The sampler dependency initializes its bundled Vorbis decoder in this worker.
+        response.headers['Content-Security-Policy'] += "; script-src 'self' 'wasm-unsafe-eval'"
     response.headers['Cache-Control'] = 'no-cache'
     return response
 

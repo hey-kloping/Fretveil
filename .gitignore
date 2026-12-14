@@ -12,3 +12,4 @@ output/
 .env.*
 .DS_Store
 Thumbs.db
+models/*.sf2

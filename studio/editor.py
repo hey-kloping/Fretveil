@@ -56,6 +56,7 @@ class Edit(BaseModel):
 class Revision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     parts: dict[str, list[Edit]] = Field(max_length=16)
+    programs: dict[str, int] = Field(default_factory=dict, max_length=16)
     revision: str = Field("", pattern="^([0-9a-f]{32})?$")
     title: str = Field("", max_length=120)
     part: str = Field("", max_length=24)
@@ -64,8 +65,10 @@ class Revision(BaseModel):
 
     @model_validator(mode="after")
     def size(self):
+        if any(not 0 <= n <= 127 for n in self.programs.values()):
+            raise ValueError("Check the MIDI instrument number.")
         if sum(map(len, self.parts.values())) > 100000 or any(
-            not re.fullmatch(r"[a-z0-9]{1,24}", k) for k in self.parts
+            not re.fullmatch(r"[a-z0-9]{1,24}", k) for k in self.parts.keys() | self.programs.keys()
         ):
             raise ValueError("Check the part names and note count.")
         return self
@@ -90,7 +93,7 @@ def store(root, source, data):
             raise ValueError(
                 "This draft changed in another window. Save a new version to keep your edits."
             )
-        if not data.parts:
+        if not data.parts and not data.programs:
             path.unlink(missing_ok=True)
             return ""
         path.parent.mkdir(mode=0o700, exist_ok=True)
@@ -214,6 +217,10 @@ def save_version(source, folder, data, report):
     song = json.loads((source / "song.json").read_text("utf8"))
     line = Timeline(song)
     tracks = {t.get("id", "guitar1"): t for t in song.get("tracks", [song])}
+    for name, program in data.programs.items():
+        if name not in tracks:
+            raise ValueError("This part no longer exists.")
+        tracks[name]["program"] = program
     for name, edits in data.parts.items():
         if name not in tracks:
             raise ValueError("This part no longer exists.")

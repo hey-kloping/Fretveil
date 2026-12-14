@@ -50,13 +50,14 @@ def midi_bytes(song, part=None):
         if part and t["id"] != part:
             continue
         _, program, channel, _ = PARTS[t["id"]]
+        program = t.get("program", program if "tracks" in song else 25)
         channel = t.get("channel", channel)
         events = [(0, 0, mido.MetaMessage("track_name", name=t["name"]))]
 
         def add(tick, order, message, ch=channel, **values):
             events.append((tick, order, mido.Message(message, channel=ch, **values)))
 
-        add(0, 0, "program_change", program=t.get("program", program))
+        add(0, 0, "program_change", program=program)
         for event in t.get("controllers", []):
             at, message, values = event
             add(at, 3, message, **values)
@@ -69,7 +70,7 @@ def midi_bytes(song, part=None):
         )
         if any(n.get("bend") for n in t["notes"]):
             if bending != channel:
-                add(0, 0, "program_change", bending, program=t.get("program", program))
+                add(0, 0, "program_change", bending, program=program)
             for cc, value in [(101, 0), (100, 0), (6, 4), (38, 0), (101, 127), (100, 127)]:
                 add(0, 0, "control_change", bending, control=cc, value=value)
         for n in t["notes"]:
@@ -267,45 +268,20 @@ def parse_midi(path, title):
 
 def synthesize(song, folder, report):
     """Create the local media clock and solo stems for an imported score."""
-    import numpy as np
-    from scipy.io.wavfile import write
+    import json
+    import subprocess
     from . import media
+    from .soundfont import instrument_bank
 
-    rate = 22050
-    mix = np.zeros(math.ceil(rate * song["duration"]), dtype="f4")
-    rng = np.random.default_rng(19)
-    for j, part in enumerate(song["tracks"]):
-        report(0.05 + 0.22 * j / len(song["tracks"]), "Synthesizing " + part["name"])
-        track = np.zeros_like(mix)
-        for n in part["notes"]:
-            start = round(rate * n["time"])
-            dur = min(10, max(0.04, n["end"] - n["time"]))
-            drum = part["kind"] == "drums"
-            count = min(len(track) - start, round(rate * (0.19 if drum else dur)))
-            if count <= 0:
-                continue
-            t = np.arange(count) / rate
-            phase = 2 * np.pi * 440 * 2 ** ((n["midi"] - 69) / 12) * t
-            if drum:
-                y = (
-                    np.sin(2 * np.pi * (90 - 200 * t) * t)
-                    if n["midi"] <= 36
-                    else rng.normal(0, 0.45, count)
-                ) * np.exp(-22 * t)
-            else:
-                y = (np.sin(phase) + 0.24 * np.sin(phase * 2) + 0.1 * np.sin(phase * 3)) * np.exp(
-                    -1.6 * t
-                )
-                y *= np.minimum(1, 300 * t) * np.minimum(1, 60 * (count / rate - t))
-            track[start : start + count] += y * (n.get("velocity", 88) / 127)
-        mix += track
-        write(
-            folder / (part["id"] + ".wav"),
-            rate,
-            (track * (28000 / max(1, abs(track).max()))).astype("<i2"),
-        )
+    bank, label = instrument_bank()
+    report(0.05, f"Rendering stereo mix and instrument stems with {label}")
+    data = {k: song[k] for k in ("bpm", "anchors", "duration", "tracks")}
+    subprocess.run(
+        ["node", str(Path(__file__).with_name("render_midi.mjs")), str(bank), str(folder)],
+        input=json.dumps(data, allow_nan=False).encode(), check=True, timeout=600,
+    )
+    song["soundfont"] = label
     source = folder / "input.wav"
-    write(source, rate, (mix * (28000 / max(1, abs(mix).max()))).astype("<i2"))
     media.normalize(
         source, folder / "source.mp4", media.probe(source), lambda x, msg: report(0.28 + 0.26 * x, msg)
     )

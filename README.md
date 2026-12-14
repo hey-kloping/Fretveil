@@ -53,6 +53,7 @@ python3.12 deploy.py start
     <td colspan="2" valign="top">
       <strong>听出一个错音，顺手就能改</strong>
       <p>点 <b>Score editor</b>，在五线谱、六线谱或简谱选音。拖动下方音块改音高和起拍，拉右边缘调时长。用 <b>Original / Score / Solo</b> 对照原录音、合成总谱和单声部。<a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Studio-Example.mid">下载五声部 MIDI 试一试</a></p>
+      <p><b>一轨一音色</b>　用 <b>Part sound</b> 把钢琴换成电钢琴，或给两把吉他分别配上钢弦和清音电吉他。<a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Instrument-Preview.mp3">听 12 秒合奏</a> · <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Instrument-Preview.mid">下载同一段 MIDI</a></p>
       <img src="media/score-editor.png" width="100%" alt="选中钢琴谱上的 E4，卷帘窗中同一音符和右侧时值、力度同步显示">
       <p>框选一段可以复制、移调或量化。草稿自动保存在本机。点 <b>Save version</b> 保存所有声部，再用 <b>Export</b> 导出。<b>Versions</b> 可以回到旧稿。</p>
     </td>
@@ -112,6 +113,8 @@ Fretveil 生成的是**可编辑的乐谱初稿**。建议对照原录音校谱�
 <summary>支持的链接、开源依赖与演示素材</summary>
 
 支持 YouTube、哔哩哔哩（含 b23.tv 和分 P）、Vimeo、SoundCloud 单曲及 HTTPS 音视频直链。平台链接由 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 读取。请仅导入有权下载的公开素材。
+
+MIDI 试听使用 [SpessaSynth Core](https://github.com/spessasus/spessasynth_core)。安装时自动下载并校验 S. Christian Collins 的 [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS)（约 31 MB，[许可说明](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt)），之后可离线播放。下载失败时自动使用 alphaTab 随附的 Sonivox。编辑器底部显示当前音源。旧 MIDI 项目点 **Save version** 可用新音源重新生成试听。导出的 MIDI 保存乐器编号，外部播放器的音色可能不同。
 
 MIDI 读写使用 [Mido](https://github.com/mido/mido)，总谱排版使用 [alphaTab](https://github.com/CoderLine/alphaTab) 和 [SVG-to-PDFKit](https://github.com/alafr/SVG-to-PDFKit)。音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，简谱排版使用 [PDFKit](https://github.com/foliojs/pdfkit)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
 
