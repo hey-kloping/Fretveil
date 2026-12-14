@@ -1,0 +1,182 @@
+@font-face{font-family:Bravura;src:url(/api/music-font) format("woff2");font-display:swap}
+body.writing{overflow:hidden}
+#editorOpen{border-color:#624538;color:#ffb38e;background:#32251f}
+#editorOpen:hover{background:#463128}
+#editorOpen.hasDraft:after{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-left:6px}
+#editor{position:fixed;inset:0;z-index:29;display:flex;flex-direction:column;background:#121315;--mint:#79d9c5;font-size:14px;min-height:0;isolation:isolate}
+.edHeader,.edName,.edFooter,.edBar,.edTransport,.edMoves,.edTime{display:flex;align-items:center;gap:8px}
+.edHeader,.edPlayback,.edFooter{padding:0 2vw}
+.edHeader{min-height:68px;border-bottom:1px solid var(--line);gap:15px}
+.edName{min-width:0;gap:18px}
+.edName strong{font-size:21px;white-space:nowrap;letter-spacing:-.65px}
+.edName span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bdc0c4;border-left:1px solid #3d3f45;padding-left:18px}
+#edStatus{color:var(--mint);font-size:13px;white-space:nowrap}
+#editor button{font-size:13px}
+#editor button.icon{height:34px;width:34px;flex:none}
+#editor button.icon .ic{height:17px;width:17px}
+#edSave{height:38px}
+.edPlayback{min-height:66px;gap:12px;background:#191a1d;border-bottom:1px solid #303235}
+#editor select,#editor input:not([type=checkbox]){border:1px solid #404146;border-radius:7px;font:500 13px DM,sans-serif;min-width:0;background:#242629;padding:5px 9px;height:35px;color:#f1f1ef}
+#editor input[type=checkbox]{accent-color:var(--accent)}
+#editor #edPart{width:clamp(100px,13vw,196px);font-size:14px;font-weight:680;border-left:3px solid var(--mint)}
+#editor .switch{flex:none;gap:2px}
+#editor .switch button{min-width:0;padding:0 12px;height:28px}
+#edModes [aria-pressed=true]{background:#214942;color:#a5f3dc;border-color:#306457}
+#editor #edPlay{background:var(--accent);color:#211910;border-radius:50%;height:39px;width:39px}
+#edPlay:hover{background:#ffab7d}
+.edTime{font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
+#editor #edBar{width:54px;font-family:var(--mono);padding:4px 6px}
+.edTransport{gap:4px}
+.edSpace{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:12px;padding:16px 2vw 0;min-height:0;flex:1}
+.edMain,#edPanel{background:var(--panel);border:1px solid #333537;border-radius:13px;min-height:0;overflow:hidden}
+.edMain,#edPage{display:flex;flex-direction:column}
+.edActions{padding:0 13px;min-height:54px;gap:2px;border-bottom:1px solid var(--line)}
+.edActions label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.edActions i{height:18px;width:1px;margin:0 7px;background:#3c3e41;flex:none}
+#edPage{position:relative;min-height:0;flex:1;overflow:hidden;font-weight:600;user-select:none;-webkit-user-select:none}
+#edPage svg{display:block;max-width:none;flex:none}
+#edPaper{overflow:auto;max-height:38%;min-height:75px;background:#1a1c1e;scrollbar-width:thin}
+#edPaper svg{margin:0 auto}
+#edScale{flex:none;background:#27292d;border-block:1px solid #37393d;overflow:hidden;cursor:crosshair;font-family:var(--mono)}
+#edGridArea{flex:1;position:relative;overflow:auto;min-height:0;scrollbar-width:thin;outline:0;overscroll-behavior:contain;touch-action:pan-x pan-y;font-family:var(--mono)}
+#edLine{position:absolute;bottom:0;top:0;width:1.5px;background:#ff915e;pointer-events:none;box-shadow:0 0 8px #ff885135}
+#edLine:before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top:8px solid var(--accent)}
+#editor:has(#edNum[aria-pressed=true]) #edLine{top:var(--ed-paper,135px)}
+.edBlock{color:var(--mint);cursor:grab;touch-action:none}
+.edBlock text,.edBlock path,.edGlyph text{pointer-events:none}
+.edBlock:hover{color:#b3fff1}
+.edBlock.picked rect:first-of-type{stroke:#ffc199;fill-opacity:1}
+.edGlyph.sounding{color:var(--mint)}
+.edBlock.picked,.edGlyph.picked{color:var(--accent)}
+.edGlyph{color:#e7e9ec;cursor:pointer}
+.edGlyph:hover{color:#ffad86}
+.edGlyph text{pointer-events:auto}
+.edEdge{cursor:ew-resize}
+.edKey{cursor:pointer}
+.edKey:hover rect{fill:#4c5156}
+.edRect{position:absolute;border:1px solid #ffab77;background:#ff88512b;pointer-events:none}
+#edGridArea.drawing{cursor:crosshair}
+#editor #edPanel{padding:20px;overflow:auto;scrollbar-width:thin}
+.edEyebrow{font-size:11px;color:#b2b5bb;letter-spacing:1.3px;text-transform:uppercase;font-weight:720}
+.edPitch{font-size:27px;letter-spacing:-1px;font-weight:680;margin-top:8px;overflow-wrap:anywhere}
+#edPanel small,.edFields p{font-size:13px;font-weight:500;color:#aeb1b6}
+.edFields,.edMoves{border-top:1px solid #35373a;padding:14px 0}
+.edFields{display:grid;grid-template-columns:1fr 1fr;gap:13px 9px;margin-top:18px}
+.edFields label,#edForm label{display:grid;min-width:0;color:#b8bbc1;font-size:12px;gap:5px}
+.edFields p,.edFields label:has(#edTech),.edFields label:has(#edBend){grid-column:1/-1}
+.edFields p{margin:0}
+.edFields input,.edFields select{width:100%}
+.edFields .edCheck{display:flex;align-items:center}
+.edFields .edCheck input{width:15px}
+.edMoves{gap:5px;font-size:13px;padding:9px 0}
+.edMoves span{margin-right:auto}
+#editor .edMoves button{background:#2b2d30}
+#edAll{width:100%;margin-top:5px;border:1px solid var(--line)}
+.edFooter{height:48px;color:#afb1b6;font-size:12px}
+#edDialog{padding:24px}
+#edDialog .edVersion{height:auto;width:100%;margin-block:4px;padding:12px;flex-direction:column;align-items:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
+#edDialog .edVersion:disabled{color:var(--mint);opacity:1}
+#edDialog label input{height:42px;font-size:15px}
+#edDialog .actions{justify-content:flex-end}
+#edDialog .danger{color:#ffa699}
+#studio.midi .notation .row{height:auto;flex-wrap:wrap;row-gap:6px}
+#studio.midi #parts{max-width:100%;overflow:auto}
+@media(max-width:1130px){
+ .edPlayback{gap:5px;min-height:55px}
+ #editor .switch button{padding:0 8px}
+ .edSpace{grid-template-columns:minmax(0,1fr) 209px}
+ #editor #edPanel{padding:13px}
+ .edBar,.edHeader{overflow-x:auto;scrollbar-width:none}
+ .edBar>*{flex:none}
+ .edBar .spacer{flex:1}
+ .edActions{padding:0 6px}
+ .edActions i{margin:0 2px}
+ .edName span{display:none}
+ .edHeader{min-height:57px}
+}
+@media(max-width:900px){
+ #editorOpen span{display:none}
+ #editorOpen{width:38px;padding:0}
+ #editorOpen svg:first-child{margin:0}
+ #editorOpen.hasDraft:after{display:none}
+ .edSpace{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px;padding:7px;min-width:0}
+ .edMain,#edPanel{min-width:0}
+ #editor #edPanel{display:flex;align-items:center;gap:12px;padding:9px 13px;font-size:12px;overflow-x:auto}
+ #edPanel>*{flex:none;white-space:nowrap}
+ #edPanel small,.edEyebrow,.edFields p{display:none}
+ .edPitch{margin:0;font-size:19px;max-width:165px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .edFields,.edMoves{border:none;display:flex;padding:0;margin:0;align-items:center}
+ .edFields label{min-width:84px;gap:2px}
+ #edAll{width:auto;margin-top:0}
+ .edPlayback{flex-wrap:wrap;justify-content:center;padding:7px;gap:5px}
+ .edPlayback .spacer{display:none}
+ .edHeader{gap:6px}
+ .edActions{min-height:46px}
+ .edFooter{height:36px}
+ .edFooter span:not(.spacer){white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+}
+@media(max-width:620px){
+ .edHeader{min-height:51px}
+ .edHeader strong{font-size:16px}
+ #edStatus{font-size:11px}
+ #edHistory span,#edSave span,.edFooter span:last-of-type{display:none}
+ #editor #edHistory{padding:0;width:29px}
+ #edHistory svg:first-child{margin:0}
+ #editor #edSave{padding:0 10px}
+ #edSave svg{display:none}
+ .edPlayback{justify-content:flex-start;gap:5px}
+ #editor #edPart{width:92px}
+ .edPlayback .edTransport{order:4}
+ #editor .switch button{padding:0 6px;font-size:12px}
+ #editor #edKey{width:68px;padding:4px}
+ .edPlayback .edTime{font-size:11px}
+ .edPlayback .edTransport{gap:1px}
+ #edModes{order:3}
+ #editor .edPlayback #edSpeed{order:2}
+ #editor button.icon{width:31px}
+ .edFooter{padding-left:12px}
+ #edPaper{max-height:35%}
+ #editor #edGridArea{min-height:85px}
+}
+@media(max-width:430px){
+ .toolbar .brand{font-size:0;gap:0}
+ .edPlayback{justify-content:space-around}
+ .edPlayback .edTransport{order:2}
+ #edModes{order:4}
+ .edPlayback .edTime{display:none}
+ #editor .edPlayback #edSpeed{order:3}
+ #editor:has(#edNum[aria-pressed=true]) .edPlayback #edSpeed{display:none}
+}
+@media(max-height:540px){
+ .edFooter{display:none}
+ #edPaper{max-height:29%;min-height:48px}
+ #editor{overflow:auto}
+ .edSpace{min-height:320px}
+}
+#setup.midiFile :is(.pickMode,.lineup,#hint,#setupDetails,.trim,.importPrefs){display:none}
+#setup.midiFile #zone small{font-size:0}
+#setup.midiFile #zone small:after{content:'Type 0 or 1 · Notes and tempo · Up to 16 parts';font-size:13px}
+
+#edQuantize .ic{margin-right:6px}
+#edPanel .edFields input[type=number]{padding-inline:6px}
+#edPage .edGlyph.picked{color:var(--accent)}
+#edBar::-webkit-inner-spin-button{opacity:.7}
+@media(max-width:900px){
+ .edActions{flex-wrap:wrap;justify-content:center;min-height:auto;overflow:visible;padding:4px 3px}
+ .edActions .spacer{display:none}
+ .edActions label{margin-left:auto}
+ .edActions #edQuantize{font-size:0;padding:0 6px}
+ .edActions #edQuantize .ic{margin:0}
+}
+@media(max-width:530px){
+ .edActions{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+ .edActions i{display:none}
+ .edActions label{grid-column:span 4;margin:auto}
+ .edActions #edQuantize{font-size:0}
+}
+@media(max-width:900px){
+ .edFields label:has(input[type=number]){min-width:82px;width:82px}
+ .edFields input[type=number]{min-width:0;width:100%}
+ .edFields label:has(#edLength){min-width:96px;width:96px}
+ .edFields label:has(select){max-width:125px}
+}

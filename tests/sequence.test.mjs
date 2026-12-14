@@ -1,0 +1,60 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Sequence} from '../static/sequence.mjs'
+const song={anchors:[[0,0],[.5,480],[1.25,960]],meter:4,bpm:120,duration:8,bars:4,
+  tracks:[{id:'keys',kind:'keys',tuning:[],notes:[{midi:60,tick:0,ticks:480},{midi:67,tick:240,ticks:480}]},
+    {id:'bass',kind:'bass',tuning:[43,38,33,28],capo:0,notes:[{midi:45,string:1,fret:2,tick:0,ticks:480}]}]}
+test('cross-track undo, redo and draft reconstruction',()=>{
+ const s=new Sequence(song)
+ s.selected=new Set([0,1])
+ s.change(n=>({...n,midi:n.midi+1,tick:n.tick+120}))
+ s.focus('bass')
+ s.selected.add(2)
+ s.change(n=>({...n,ticks:240}))
+ const parts=s.changes()
+ s.undo()
+ assert.equal(s.picked[0].ticks,480)
+ s.undo()
+ assert.deepEqual(s.changes(),{})
+ s.undo(true);s.undo(true)
+ assert.deepEqual(s.changes(),parts)
+ assert.deepEqual(new Sequence(song,{parts}).changes(),parts)
+})
+test('reject an unplayable edit without partial changes',()=>{
+ const s=new Sequence(song)
+ s.focus('bass')
+ s.selected.add(2)
+ assert.throws(()=>s.change(n=>({...n,midi:90})))
+ assert.deepEqual(s.changes(),{})
+ assert.equal(s.past.length,0)
+ s.change(n=>({...n,midi:40}))
+ assert.equal(s.picked[0].string,2)
+ assert.equal(s.picked[0].fret,2)
+})
+test('copy and paste retain intervals, velocity and relative offsets',()=>{
+ const s=new Sequence(song)
+ s.selected=new Set([0,1])
+ s.copy();s.paste(960)
+ assert.deepEqual(s.picked.map(n=>[n.tick,n.midi,n.velocity]),[[960,60,88],[1200,67,88]])
+ assert.throws(()=>s.paste(960))
+ s.change(()=>null)
+ assert.deepEqual(s.changes(),{})
+ s.undo()
+ assert.equal(s.picked.length,2)
+})
+test('timing is invertible across tempo changes',()=>{
+ const s=new Sequence(song)
+ assert.equal(s.clock.time(720),.875)
+ for(let k=0;k<2000;k+=11)assert.equal(s.clock.tick(s.clock.time(k)),k)
+})
+test('batch delete, add, move and undo round trip',()=>{
+ const s=new Sequence(song)
+ s.selected.add(0)
+ s.change(()=>null)
+ s.add(360,63,240)
+ s.change(n=>({...n,tick:480,ticks:120,velocity:100}))
+ const other=new Sequence(song,{parts:s.changes()})
+ assert.deepEqual(other.part.notes.map(n=>n.midi),[67,63])
+ s.undo();s.undo();s.undo()
+ assert.deepEqual(s.changes(),{})
+})

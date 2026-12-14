@@ -50,7 +50,7 @@ function splitBeat(start,notes,key,barLength){
     if(n.tick+n.ticks<start+beat)stops.add(n.tick+n.ticks)
   }
   let grid=[...stops].sort((a,b)=>a-b)
-  const tuple=grid.some(t=>t%120!==0)
+  const tuple=grid.some(t=>t%60!==0)
   const mixed=tuple && grid.some(t=>t%160!==0)
   // Coexisting straight and triplet voices share a twelfth-beat grid.
   if(mixed)grid=Array.from({length:13},(_,i)=>start+i*40)
@@ -64,10 +64,10 @@ function splitBeat(start,notes,key,barLength){
       const dash=carried && duration===beat && start%barLength!==0
       return {...degree(n.midi,key),id:n.i,midi:n.midi,dash,tie:carried&&!dash}
     })
-    const lines=mixed?3:tuple?(duration===160?1:0):duration===120?2:duration<beat?1:0
-    cells.push({tick,duration,tones,lines,dotted:duration===360})
+    const lines=mixed?3:tuple?(duration===160?1:0):duration===60?3:duration<=180?2:duration<beat?1:0
+    cells.push({tick,duration,tones,lines,dotted:duration===360||duration===180})
   }
-  const unit=mixed?12:tuple?3:grid.some(t=>t%240!==0)?4:2
+  const unit=mixed?12:tuple?3:grid.some(t=>t%120!==0)?8:grid.some(t=>t%240!==0)?4:2
   return {start,cells,tuple:mixed?12:tuple?3:0,width:Math.max(57,unit*27)}
 }
 
@@ -78,9 +78,14 @@ export function measures(song,key){
   const beats=Array.from({length:count*meter},()=>[])
   song.notes.forEach((n,i)=>{
     if(n.remove||n.ticks<=0)return
-    const value={...n,i}
-    const stop=Math.ceil((n.tick+n.ticks)/beat)
-    for(let j=Math.max(0,Math.floor(n.tick/beat));j<stop;j++)beats[j].push(value)
+    // MIDI performances often release a key a few ticks early. Keep these
+    // exact in the roll and MIDI, but avoid printing a tuplet for every gap.
+    const written=t=>t%60===0 || t%160===0 ? t : Math.round(t/120)*120
+    const tick=Math.min(count*length-60,written(n.tick))
+    const end=Math.min(count*length,Math.max(tick+60,written(n.tick+n.ticks)))
+    const value={...n,i,tick,ticks:end-tick}
+    const stop=Math.ceil(end/beat)
+    for(let j=Math.max(0,Math.floor(tick/beat));j<stop;j++)beats[j].push(value)
   })
   const hands=song.kind==='keys' && song.notes.some(n=>n.hand===1)
   const result=Array.from({length:count},(_,i)=>{

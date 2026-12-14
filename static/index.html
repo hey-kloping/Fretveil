@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#111213">
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/editor.css">
   <script src="/app.js" type="module"></script>
 </head>
 <body>
@@ -19,12 +20,17 @@
     <button class="plain" id="library" title="Project library" aria-label="Project library"><i data-icon="folder"></i><span>Projects</span><i class="tiny" data-icon="chevron-down"></i></button>
     <div class="spacer"></div>
     <button class="plain icon" id="help" title="Guide and keyboard shortcuts" aria-label="Guide and keyboard shortcuts"><i data-icon="circle-help"></i></button>
+    <button id="editorOpen" disabled title="Open score editor" aria-label="Score editor"><i data-icon="pencil-line"></i><span>Score editor</span></button>
     <button id="import" aria-label="Import recording"><i data-icon="upload"></i>Import<span class="desktop">&nbsp;recording</span></button>
     <div class="anchor">
       <button class="primary" id="export" aria-expanded="false" aria-controls="exports" disabled><i data-icon="download"></i>Export<i data-icon="chevron-down" class="tiny"></i></button>
       <div class="menu" id="exports" hidden>
         <button id="openGP"><i data-icon="external-link"></i>Open in Guitar Pro 8</button>
         <a id="gp" download><i data-icon="file-music"></i>Guitar Pro score <small>.gp</small></a>
+        <a id="scoreMidi" download><i data-icon="music-2"></i>Full MIDI <small>.mid</small></a>
+        <a id="scorePdf" download><i data-icon="file-music"></i>Score PDF <small>.pdf</small></a>
+        <a id="partMidi" download hidden></a>
+        <a id="partPdf" download hidden></a>
         <a id="bundle" download hidden><i data-icon="folder"></i>All scores and chords <small>.zip</small></a>
         <a id="partScore" download hidden></a>
         <a id="partStem" download hidden></a>
@@ -139,8 +145,8 @@
     <div class="row"><h2 id="heading"></h2><button class="icon plain" id="close" aria-label="Close"><i data-icon="x"></i></button></div>
     <div id="body"></div>
   </dialog>
-  <input id="choose" type="file" hidden accept="video/*,audio/*,.wav,.flac,.opus,.ogg,.aif,.aiff,.m4a,.mp3,.aac,.mkv,.webm,.mov,.m4v,.mp4,.avi,.mts,.m2ts">
-  <div id="drop" hidden><i data-icon="upload"></i>Drop a recording or link to import</div>
+  <input id="choose" type="file" hidden accept="video/*,audio/*,.mid,.midi,.wav,.flac,.opus,.ogg,.aif,.aiff,.m4a,.mp3,.aac,.mkv,.webm,.mov,.m4v,.mp4,.avi,.mts,.m2ts">
+  <div id="drop" hidden><i data-icon="upload"></i>Drop video, audio, MIDI or a link to import</div>
   <div role="status" id="toast" hidden></div>
 </body>
 </html>

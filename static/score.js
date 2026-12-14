@@ -1,3 +1,5 @@
+import {page as editPage} from './music-view.mjs'
+import {drums as drumNames} from './sequence.mjs'
 import {measures, system, paintDigit} from './jianpu.mjs'
 const names = 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')
 export const pitch = n => names[n % 12]
@@ -221,11 +223,22 @@ export class Score {
     this.voices = this.isVocal ? (song.tracks||[song]).filter(t=>t.kind==='vocal') : []
     this.isDrums = song.kind==='drums'
     this.kit = this.isDrums ? kit.filter(([m])=>![45,47,50].includes(m)||song.notes.some(n=>n.midi===m)) : []
+    if(this.isDrums){
+      for(const n of song.notes)if(!this.kit.some(k=>k[0]===n.midi)){
+        const title=drumNames[n.midi-35]||String(n.midi)
+        this.kit.push([n.midi,title,title.slice(0,7),kit[1][3]])
+      }
+    }
     this.strings = song.tuning.length
     this.notes = song.notes.map((n,i) => ({...n, i}))
     this.speed = song.bpm * 8
     this.barTicks = song.meter * 480
     this.bars = Math.max(song.bars || 1,Math.ceil(this.notes.reduce((v,n) => Math.max(v,n.tick+n.ticks),0)/this.barTicks))
+    if(song.kind==='keys' && !this.pianoPages && song.editorVersion){
+      this.pianoPages=Array.from({length:Math.ceil(this.bars/2)},(_,i)=>({
+        first:2*i+1,last:Math.min(2*i+2,this.bars),dynamic:true
+      }))
+    }
     this.delta = 0
     this.frets = true
     this.position = 0
@@ -253,7 +266,7 @@ export class Score {
     $('showRoll').hidden=!this.isPiano
     $('showNumbers').setAttribute('aria-pressed',this.numbered)
     $('jianpuTools').hidden=!this.numbered
-    $('edit').hidden=this.numbered || !this.strings
+    $('edit').hidden=this.numbered || !this.strings || !!this.song.midiSource
     $('singleTitle').textContent=this.numbered?'简谱':'Tablature'
     if(this.numbered && !this.measures)this.measures=measures(this.song,this.key)
     $('staff').setAttribute('aria-label',(this.song.name||'Guitar')+
@@ -329,6 +342,9 @@ export class Score {
     if(this.lastLive !== state) {
       this.lastLive = state
       this.board(live,voices)
+      if(this.grandStaff)for(const glyph of $('staff').querySelectorAll('.edGlyph')){
+        glyph.classList.toggle('picked',live.some(n=>n.i===+glyph.dataset.id))
+      }
       for (const note of $('staff').querySelectorAll('.note')) {
         const active = live.some(n => n.i === Number(note.dataset.id))
         const fill = note.querySelector('rect')
@@ -583,6 +599,24 @@ export class Score {
   pianoSheet(viewport,page){
     const staff=$('staff'), expanded=$('notation').classList.contains('expanded')
     const width=this.paperWidth=Math.max(760,Math.round(viewport*(expanded?1.6:1)))
+    if(page.dynamic){
+      const part={...this.song,notes:this.notes.map(n=>({...n,id:n.i}))}
+      const start=(page.first-1)*this.barTicks, count=page.last-page.first+1
+      const view=editPage({part,bar:this.barTicks,bars:this.bars,meter:this.song.meter},this.song,start,count,width,'Sheet',this.key)
+      this.paperWidth=view.size
+      page.bars=Array.from({length:count+1},(_,i)=>view.x(start+i*this.barTicks)/view.size)
+      this.x=view.x
+      this.atX=x=>view.tick(x+staff.scrollLeft)
+      this.rollLow=42
+      this.rollHigh=79
+      staff.style.setProperty('--paper-width',view.size+'px')
+      staff.style.setProperty('--paper-height','242px')
+      const content=view.paper.slice(view.paper.indexOf('>')+1,-6).replaceAll('data-n=','data-id=')
+      staff.innerHTML=svg(view.size,242,'<rect id="activeMeasure" height="241" rx="6" fill="#ff885111"/>'+
+        view.ruler.slice(view.ruler.indexOf('>')+1,-6)+'<g transform="translate(0 36)">'+content+'</g>'+
+        '<g id="cursor" pointer-events="none">'+line(0,25,0,242,accent,1.5)+'</g>')
+      return
+    }
     const height=Math.round(page.ratio*width)
     const h=height+35
     staff.style.setProperty('--paper-width',width+'px')

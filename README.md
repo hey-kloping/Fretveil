@@ -4,14 +4,14 @@
 
 <p align="center">
   <b>简体中文</b> · <a href="README.en.md">English</a>　│　
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip"><b>下载 Fretveil</b></a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.gp">示例总谱</a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.mp4">24 秒练习视频</a>
+  <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Fretveil.zip"><b>下载 Fretveil</b></a> ·
+  <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.gp">示例总谱</a> ·
+  <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.mp4">24 秒练习视频</a>
 </p>
 
 **Fretveil 是一款在本机运行的自动扒谱和跟练工具。** 拖入音频、视频，或粘贴 YouTube、B 站链接，就能把吉他独奏扒成六线谱，也能从乐队现场中分出吉他、贝斯、鼓和键盘，生成各声部的乐谱和整首歌的和弦进行。
 
-原曲、指板和乐谱同步播放。放慢难句，边听边改，导出 **Guitar Pro 8 乐谱**、**简谱 PDF** 或 **1080p 跟练视频**。
+原曲、指板和乐谱同步播放。也可以直接导入 **MIDI**，在谱面上选音、拖动改谱，导出 **Guitar Pro 8 乐谱、MIDI、总谱与分谱 PDF、简谱 PDF**。录音项目还可生成 **1080p 跟练视频**。
 
 ![现场吉他半速回放，指板和六线谱同步显示推弦、回落与颤音](media/live-bends.gif)
 
@@ -20,7 +20,7 @@
 **让 Agent 帮你安装**　把下面这句话发给能在本机执行命令的 Agent。它会按照[安装技能](skills/install-fretveil/SKILL.md)完成部署。
 
 ```text
-请按 https://github.com/YangLiu14/Fretveil 仓库里的 skills/install-fretveil/SKILL.md
+请按 https://github.com/hey-kloping/Fretveil 仓库里的 skills/install-fretveil/SKILL.md
 在本机安装 Fretveil 完整版，运行自检，成功后打开应用。
 ```
 
@@ -29,7 +29,7 @@
 <details>
 <summary><b>手动安装 · 独奏轻量版 · 升级</b></summary>
 
-[下载并解压](https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip)，在 `deploy.py` 所在目录运行以下命令。Windows 用 `py -3.12` 替换 `python3.12`。
+[下载并解压](https://github.com/hey-kloping/Fretveil/releases/latest/download/Fretveil.zip)，在 `deploy.py` 所在目录运行以下命令。Windows 用 `py -3.12` 替换 `python3.12`。
 
 ```sh
 python3.12 deploy.py install
@@ -51,6 +51,14 @@ python3.12 deploy.py start
 <table>
   <tr>
     <td colspan="2" valign="top">
+      <strong>听出一个错音，顺手就能改</strong>
+      <p>点 <b>Score editor</b>，在五线谱、六线谱或简谱选音。拖动下方音块改音高和起拍，拉右边缘调时长。用 <b>Original / Score / Solo</b> 对照原录音、合成总谱和单声部。<a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Studio-Example.mid">下载五声部 MIDI 试一试</a></p>
+      <img src="media/score-editor.png" width="100%" alt="选中钢琴谱上的 E4，卷帘窗中同一音符和右侧时值、力度同步显示">
+      <p>框选一段可以复制、移调或量化。草稿自动保存在本机。点 <b>Save version</b> 保存所有声部，再用 <b>Export</b> 导出。<b>Versions</b> 可以回到旧稿。</p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
       <strong>单独听清第二把吉他</strong>
       <p>打开 <b>Solo</b>，在同一小节切换声部。听听两把吉他怎么配合，再换到贝斯、鼓或键盘。</p>
       <img src="media/solo-the-band.gif" width="100%" alt="切换五个声部，分别查看吉他与贝斯六线谱、鼓点和键盘音符">
@@ -59,7 +67,7 @@ python3.12 deploy.py start
   <tr>
     <td colspan="2" valign="top">
       <strong>从六线谱切到简谱</strong>
-      <p>选中吉他、贝斯或键盘，点 <b>简谱</b> 即可跟着原曲读数字。调号可自动估算或手选，切换时原曲音高不变。 <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Jianpu-Example.pdf">下载示例简谱（PDF）</a></p>
+      <p>选中吉他、贝斯或键盘，点 <b>简谱</b> 即可跟着原曲读数字。调号可自动估算或手选，切换时原曲音高不变。 <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Jianpu-Example.pdf">下载示例简谱（PDF）</a></p>
       <img src="media/jianpu.png" width="100%" alt="第一把吉他的简谱，显示调号、和弦、八度点与当前拍">
     </td>
   </tr>
@@ -95,15 +103,16 @@ Fretveil 生成的是**可编辑的乐谱初稿**。建议对照原录音校谱�
 
 - **分轨**　两把吉他在立体声里位置太近时，可能串音或合并成一轨。公开版只自动转写器乐声部，首图中的人声与和声来自单独制作的示例。
 - **指法与节奏**　看不清指板时会从声音推断把位。同音异弦、推弦幅度、密集和弦的时值都可能需要手动调整。
+- **MIDI**　支持 0 / 1 型文件，最多 4 MB、16 个声部、20 分钟。暂不支持变拍号。音符以每四分音符 480 tick 保存，复杂节奏在印刷谱中可能简化。合成试听用于校音，音色、踏板和部分控制器效果与原工程可能有差别。
 - **输入与平台**　单文件上限 4 GB，每次最多分析 20 分钟。受登录、地区或站点限制的链接可能无法读取。Windows x64 和 Linux x86-64 尚未实机验证。
 
-欢迎在 [Issues](https://github.com/YangLiu14/Fretveil/issues) 留下出错的小节、时间点和你听到的弹法。
+欢迎在 [Issues](https://github.com/hey-kloping/Fretveil/issues) 留下出错的小节、时间点和你听到的弹法。
 
 <details>
 <summary>支持的链接、开源依赖与演示素材</summary>
 
 支持 YouTube、哔哩哔哩（含 b23.tv 和分 P）、Vimeo、SoundCloud 单曲及 HTTPS 音视频直链。平台链接由 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 读取。请仅导入有权下载的公开素材。
 
-音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，简谱排版使用 [PDFKit](https://github.com/foliojs/pdfkit)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
+MIDI 读写使用 [Mido](https://github.com/mido/mido)，总谱排版使用 [alphaTab](https://github.com/CoderLine/alphaTab) 和 [SVG-to-PDFKit](https://github.com/alafr/SVG-to-PDFKit)。音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，简谱排版使用 [PDFKit](https://github.com/foliojs/pdfkit)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
 
 </details>

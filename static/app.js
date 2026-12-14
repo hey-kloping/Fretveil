@@ -1,3 +1,4 @@
+import {openEditor} from './editor.mjs'
 import {keys as jpKeys, inferKey} from './jianpu.mjs'
 import {Score, pitch, octave, voiceColors, bendAmount, bendLabel, bendPreview, techniqueGlyph} from './score.js'
 
@@ -181,15 +182,24 @@ function selectPart(id) {
   $('singleTitle').hidden=!!part
   $('marks').hidden=$('frets').parentElement.hidden=!fretted
   $('boardName').textContent=vocal?'Vocal lines':part?part.name+(fretted?' · Fretboard':''):'Fretboard'
-  $('partScore').hidden=$('partStem').hidden=$('bundle').hidden=!part
+  $('film').hidden=!!record.midiSource
+  if(record.editorVersion&&!record.midiSource){
+    $('film').title='The first download renders the video and may take several minutes.'
+    $('film').onclick=()=>notify('Preparing your practice video. Long recordings may take several minutes.')
+  }else{$('film').title='';$('film').onclick=null}
+  $('partMidi').hidden=$('partPdf').hidden=$('partScore').hidden=$('partStem').hidden=$('bundle').hidden=!part
   if(part){
     $('parts').style.setProperty('--part-count',record.tracks.length)
-    $('parts').innerHTML=record.tracks.map(t=>`<button style="--part:${colors[t.id]}" data-part="${t.id}" aria-pressed="${t.id===id}"><i></i>${escapeText(t.name)}</button>`).join('')
+    $('parts').innerHTML=record.tracks.map(t=>`<button style="--part:${colors[t.id]||'#78d6c1'}" data-part="${t.id}" aria-pressed="${t.id===id}"><i></i>${escapeText(t.name)}</button>`).join('')
     for(const button of $('parts').children)button.onclick=()=>{
       if(button.dataset.part===selected)return
       confirmLeave(()=>selectPart(button.dataset.part))
     }
     const base='/api/projects/'+project+'/'
+    for(const [key,ext] of [['partMidi','mid'],['partPdf','pdf']]){
+      $(key).href=base+'score/'+id+'.'+ext+'?save=true'
+      $(key).innerHTML=icon(ext==='mid'?'music-2':'file-music')+escapeText(part.name)+' · '+(ext==='mid'?'MIDI':'PDF')+' <small>.'+ext+'</small>'
+    }
     $('partScore').href=base+id+'.gp?save=true'
     $('partScore').innerHTML=icon('file-music')+escapeText(part.name)+' part <small>.gp</small>'
     $('partStem').href=base+id+'.wav?save=true'
@@ -419,11 +429,12 @@ async function load(id,initial=false,link=null){
   modal.close()
   sessionStorage.removeItem('task')
   localStorage.setItem('last',id)
+  if(!initial && location.search)window.history.replaceState(null,'',location.pathname)
   project=id
   record=next
   detectedKey=inferKey(next)
   numberView=localStorage.getItem('numbers:'+project)==='1'
-  const savedKey=localStorage.getItem('jpKey:'+project)
+  const savedKey=localStorage.getItem('jpKey:'+project)??next.notationKey
   $('jpKey').innerHTML='<option value="auto">1 = '+jpKeys[detectedKey]+' · 自动</option>'+
     jpKeys.map((name,i)=>'<option value="'+i+'">1 = '+name+'</option>').join('')
   $('jpKey').value=jpKeys[savedKey]?savedKey:'auto'
@@ -442,7 +453,7 @@ async function load(id,initial=false,link=null){
   $('title').title=song.title
   $('demo').hidden=id!=='demo' && !song.tracks
   $('studio').classList.toggle('duet',song.mode==='duet')
-  $('demo').textContent=song.mode==='duet'?'Duet':song.mode==='trio'?'Trio':song.tracks?'Band':'Demo'
+  $('demo').textContent=song.midiSource?'MIDI':song.mode==='duet'?'Duet':song.mode==='trio'?'Trio':song.tracks?'Band':'Demo'
   $('chart').hidden=!song.chords
   $('timings').hidden=!song.noteExport
   $('gp').innerHTML=icon('file-music')+(song.tracks?'Full band score':'Guitar Pro score')+' <small>.gp</small>'
@@ -461,6 +472,11 @@ async function load(id,initial=false,link=null){
   $('meter').textContent=song.meter+'/4'
   $('length').textContent=timecode(song.duration)
   $('seek').max=song.duration
+  $('editorOpen').disabled=false
+  $('editorOpen').classList.toggle('hasDraft',!!projects.projects.find(p=>p.id===id)?.draft)
+  $('studio').classList.toggle('midi',!!song.midiSource)
+  $('scoreMidi').href='/api/projects/'+id+'/score/all.mid?save=true'
+  $('scorePdf').href='/api/projects/'+id+'/score/all.pdf?save=true'
   $('openGP').hidden=!projects.mac
   $('gp').hidden=!song.native
   const base='/api/projects/'+project+'/'
@@ -494,13 +510,42 @@ function confirmLeave(fn){
   bind('stay',()=>modal.close())
   bind('leave',()=>{history=[];score=new Score(song);setEditing(false);draw();modal.close();fn()})
 }
+async function returnToStudio(target,part,time,format,key,revision){
+  $('editorOpen').classList.toggle('hasDraft',!!revision)
+  if(target){
+    projects=await api('studio')
+    await load(target,false,new URLSearchParams({part}))
+    if(!video.readyState)await new Promise(resolve=>video.addEventListener('loadedmetadata',resolve,{once:true}))
+  }
+  if(record.tracks?.some(p=>p.id===part)&&selected!==part)selectPart(part)
+  if(format==='简谱'){
+    $('jpKey').value=String(key)
+    $('jpKey').onchange()
+  }
+  changeNotation(format==='简谱',format==='Sheet')
+  seek(time)
+  $('editorOpen').focus({preventScroll:true})
+}
+bind('editorOpen',()=>confirmLeave(async()=>{
+  if(!record||$('editor')||$('editorOpen').disabled)return
+  video.pause()
+  $('editorOpen').disabled=true
+  $('toast').hidden=true
+  try{
+    await openEditor({record,id:project,part:selected,tick:Math.round(score.at(video.currentTime)),
+      key:notationKey(),numbered:score.numbered,api,notify,close:returnToStudio,
+      saved:async(...args)=>{await returnToStudio(...args);notify('Version saved · Export MIDI, Guitar Pro or PDF')},
+    })
+  }catch(e){error(e.message)}
+  finally{$('editorOpen').disabled=false}
+}))
 bind('library',()=>confirmLeave(library))
 async function library(){
   try{
     projects=await api('studio')
     popup('Projects',`<p>Saved on this computer</p><div style="margin:16px 0">${projects.projects.map(p=>`
     <div class="recent ${p.id===project?'current':''}"><button class="plain pick" data-key="${p.id}">${icon('film')}<span>${escapeText(p.title)}
-    <small>${p.band?'Band  ·  ':p.id==='demo'?'Demo  ·  ':''}${timecode(p.duration)}  ·  ${p.notes} notes</small></span></button>
+    <small>${p.draft?'Draft · ':''}${p.parent?'Version · ':''}${p.band?'Band  ·  ':p.id==='demo'?'Demo  ·  ':''}${timecode(p.duration)}  ·  ${p.notes} notes</small></span></button>
     ${p.bundled?'':`<button class="plain icon" data-remove="${p.id}" aria-label="Remove project">${icon('trash-2')}</button>`}</div>`).join('')}</div>
     <div class="actions"><button id="new" class="primary">${icon('upload')}Import recording</button></div>`)
     bind('new',()=>importVideo())
@@ -519,6 +564,7 @@ function deleteProject(key){
   })
 }
 bind('help',()=>popup('Using Fretveil',`<p>Drop a local recording or paste a public YouTube or Bilibili link. Choose a band lineup or Solo guitar. Clear neck views help with fingering for one guitarist. Processing runs on this computer.</p><h3>Playing with the band</h3><p>Pick an instrument above the score and press Solo to hear it alone. Select Chords to browse the progression. Export saves the selected part, its audio, or the full arrangement.</p>
+  <h3>Score editor</h3><p>Import MIDI or open any part. Select notes on the staff, tab or numbered score. Drag blocks to move them and their right edges to resize. Play Original, Score or Solo. Drafts stay on this computer. Save a version before exporting PDF, MIDI or Guitar Pro.</p>
   <h3>Checking a take</h3><p>Click a number to jump to that note. Use Edit tab to change a fret, technique or hold length, then save a copy. Export opens the score in Guitar Pro 8 or saves a synchronized MP4.</p>
   <h3>Positions and holds</h3><p>The Beats column shows the written length of each sounding string. Select a guitar before exporting its practice video. Edit tab → Neck position adjusts fingering for a range of bars. Export → Note timings includes the release time and written length of every note.</p>
   <h3>Two guitars</h3><p>Use the info button beside the title to mark picking hands or fret positions. Hollow markers indicate an inferred player. A filled marker means a visual cue favored this player, with no guarantee of the precise string.</p>
@@ -562,6 +608,10 @@ function sectionList(){
 bind('review',()=>record.sections?.length?sectionList():record.checks?.length?confirmLeave(compareGuitars):$('details').click())
 bind('details',()=>{
   if(!song)return
+  if(record.midiSource){
+    popup('MIDI score','<p>'+record.tracks.length+' parts · '+record.bpm+' BPM</p><p>Score editor lets you adjust pitch, start time, duration and velocity. The source is a synthesized reference. MIDI keeps note timing at 480 ticks per beat. Printed rhythms may be simplified.</p>')
+    return
+  }
   const v=song.visibility
   const hand=record.hand?'Fingering favors fret '+record.hand+'.':record.hintCount?'Hand position helped place notes at '+record.hintCount+' points.':'Fingering relies on the audio.'
   if(record.mode==='duet'){
@@ -569,7 +619,7 @@ bind('details',()=>{
       <h3>Practicing a vocal line</h3><p>The keyboard shows all three vocal parts. Choose a voice to follow its melody in the score. Solo guide and the vocal WAV downloads play synthesized notes. Turn Solo guide off to hear the original singers.</p>
       <p>Voice assignments are estimates, especially when the singers overlap. ${record.tracks.some(t=>t.id==='keys2')?'The second keyboard may include sounds from other instruments.':'Piano includes both keyboard parts. Its solo audio may include spill from other instruments.'}</p>
       <h3>${record.tracks.length} parts · ${song.meter}/4 · ${record.bpm} BPM</h3>
-      <div class="partCounts">${record.tracks.map(t=>`<span style="--part:${colors[t.id]}">${escapeText(t.name)} <small>${t.notes.length} notes</small></span>`).join('')}</div>
+      <div class="partCounts">${record.tracks.map(t=>`<span style="--part:${colors[t.id]||'#78d6c1'}">${escapeText(t.name)} <small>${t.notes.length} notes</small></span>`).join('')}</div>
       ${record.tracks.some(t=>t.pianoPages?.length)?'<h3>Piano</h3><p>Choose Sheet for both hands or Roll for individual note lengths. Click a bar number to play from its start, or click the music to seek within the bar.</p>':''}
       <p>The beat grid follows the recording. Check fast runs, drum fills and fingerings by ear. The practice video follows electric guitar and vocals.</p>
       ${record.sections?.length?'<div class="actions"><button class="primary" id="browseSections">Jump to section</button></div>':''}`)
@@ -738,7 +788,7 @@ function importVideo(picked=null,previous=null){
       <button type="button" id="localTab" aria-pressed="true">${icon('folder-open')}Local file</button>
       <button type="button" id="urlTab" aria-pressed="false">${icon('external-link')}Paste link</button>
     </div>
-    <button id="zone" type="button">${icon('upload')}<span>Drop video or audio here, or browse</span><small>Video or audio · up to 4 GB</small></button>
+    <button id="zone" type="button">${icon('upload')}<span>Drop video, audio or MIDI here, or browse</span><small>Recording up to 4 GB · MIDI up to 4 MB</small></button>
     <div id="linkBox" hidden>
       <label for="recordingUrl">Video or audio link</label>
       <input type="text" id="recordingUrl" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="4096" placeholder="Paste a YouTube or Bilibili link" aria-describedby="linkHint">
@@ -797,6 +847,12 @@ function importVideo(picked=null,previous=null){
     e.preventDefault()
     const remote=!$('linkBox').hidden
     if(!remote&&!file){$('choose').click();return}
+    if(!remote&&/[.](mid|midi)$/i.test(file.name)){
+      const data=new FormData()
+      data.set('file',file)
+      send(data,false)
+      return
+    }
     const data=new FormData(e.target)
     if(remote){
       const url=$('recordingUrl').value.trim()
@@ -829,6 +885,7 @@ function importVideo(picked=null,previous=null){
 function chooseSource(remote,value){
   $('localTab').setAttribute('aria-pressed',!remote)
   $('urlTab').setAttribute('aria-pressed',remote)
+  $('setup').classList.toggle('midiFile',!remote && /[.](mid|midi)$/i.test(file?.name||''))
   $('zone').hidden=remote
   $('linkBox').hidden=!remote
   $('invalid').textContent=''
@@ -848,6 +905,12 @@ function setFile(picked){
 }
 function fileSummary(){
   $('zone').innerHTML=icon('file-video')+'<span>'+escapeText(file.name)+'</span><small>'+ (file.size/1024**2).toFixed(1)+' MB · Choose another file</small>'
+  if(/[.](mid|midi)$/i.test(file.name)){
+    $('start').textContent='Import MIDI'
+    $('start').disabled=file.size>4*1024**2
+    $('invalid').textContent=$('start').disabled?'Choose a MIDI file up to 4 MB.':''
+    return
+  }
   $('start').textContent='Transcribe recording'
   const big=file.size>4*1024**3
   $('invalid').textContent=big?'File exceeds 4 GB. Trim it or export a smaller copy.':''
@@ -899,7 +962,7 @@ async function monitor(id,retry,autoplay=false){
       $('progress').value=.05+.95*state.progress
       if(state.state==='done'){
         await load(id)
-        notify(record.guitarSplit==='combined'?'The guitars overlap. Saved one combined guitar part.':'Guitar Pro score and video ready')
+        notify(record.midiSource?'MIDI ready · Open Score editor to make changes':record.guitarSplit==='combined'?'The guitars overlap. Saved one combined guitar part.':'Guitar Pro score and video ready')
         file=null
         if(autoplay && !document.hidden){
           video.play().catch(()=>notify('Score ready. Press Play to start the recording.'))
@@ -915,7 +978,7 @@ async function monitor(id,retry,autoplay=false){
 }
 bind('import',()=>confirmLeave(()=>importVideo()))
 function acceptsRecording(){
-  return projects && !pending && !uploading && (!modal.open || $('setup'))
+  return !$('editor') && projects && !pending && !uploading && (!modal.open || $('setup'))
 }
 function receiveRecording(picked){
   if(!picked || !acceptsRecording())return

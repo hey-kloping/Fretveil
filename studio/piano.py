@@ -300,3 +300,31 @@ def arrange_piano(song, track, start, count):
     track['pianoScore'] = dict(start=start, bars=_engrave(song,track,start,count),
                                pedals=track.get('pedals',[]), triplets=triplets)
     return track['pianoScore']
+
+
+def engrave_edits(song, track, start, count):
+    """Build notation without re-estimating or trimming any manual attacks."""
+    notes = track['notes']
+    track.pop('pianoScore', None)
+    for n in notes:
+        n.setdefault('hand', int(n['midi'] < 60))
+        n.setdefault('voice', 0)
+    # The legacy GP5 bridge handles rhythms outside the two supported grids.
+    # Keep exact tick lengths in the project, preview and MIDI file.
+    if any(n['tick'] < start or any(t%120 and t%160 for t in (n['tick'],n['tick']+n['ticks'])) for n in notes):
+        return
+    for hand in (0,1):
+        for voice in (0,1):
+            stops=[]
+            for n in sorted(notes, key=lambda n:n['tick']):
+                if (n['hand'],n['voice']) != (hand,voice):
+                    continue
+                stops=[t for t in stops if t>n['tick']]
+                stops.append(n['tick']+n['ticks'])
+                if len(stops)>7:
+                    return
+    try:
+        bars = _engrave(song,track,start,count)
+    except ValueError:
+        return
+    track['pianoScore'] = dict(start=start,bars=bars,pedals=track.get('pedals',[]))

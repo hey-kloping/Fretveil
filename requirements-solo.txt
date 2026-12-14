@@ -10,3 +10,4 @@ PyGuitarPro==0.11
 yt-dlp[default]==2026.12.6
 urllib3==2.8.0
 certifi==2026.11.20
+mido==1.3.3

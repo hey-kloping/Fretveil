@@ -72,3 +72,12 @@ test('engraving stays within bounds on a dense short display',()=>{
     if(item.type==='digit')paintDigit(item,pen)
   }
 })
+
+test('human MIDI releases stay readable without changing underlying note lengths',()=>{
+  const notes=[n(60,0,210),n(67,240,210),n(72,480,60)]
+  const [first,second]=measures({meter:4,notes},0)[0].groups
+  assert.equal(first.tuple,0)
+  assert.deepEqual(first.cells.map(c=>c.duration),[240,240])
+  assert.equal(second.cells[0].lines,3)
+  assert.equal(notes[0].ticks,210)
+})

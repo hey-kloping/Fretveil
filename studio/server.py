@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import links
+from . import links, editor, midi
 from .media import MAX_BYTES, SUFFIXES
 from .pipeline import ROOT, TUNINGS, analyze, remake
 from .separate import band_available
@@ -31,6 +31,7 @@ DEMO = ROOT / 'samples' / 'demo'
 BUNDLED = {'demo': DEMO}
 PART_NAMES = {'guitar1':'Guitar 1','guitar2':'Guitar 2','guitar3':'Guitar 3','bass':'Bass','drums':'Drums','keys':'Keys',
               'keys2':'Keys 2','female':'Female','male':'Male','harmony':'Harmony'}
+PART_NAMES.update(midi.MIDI_IDS)
 PROJECTS.mkdir(exist_ok=True, mode=0o700)
 FILES = {'source.mp4','compare.mp4','score.gp','score.gp5','practice.mp4','practice2.mp4','practice3.mp4','chords.csv','notes.csv','parts.zip'}
 FILES.update({'piano.pdf','guitar.pdf','bends.csv','vocals.pdf','band.pdf','rehearsal.m4a','band.mid','voice-pitch.csv'})
@@ -96,7 +97,7 @@ def submit(folder, operation):
             state, message = 'error', str(e)
         except Exception:
             logging.exception('Processing failed for %s', key)
-            state, message = 'error', 'Processing stopped. Check free disk space and try a shorter MP4.'
+            state, message = 'error', 'Processing stopped. Check disk space and the project format.'
         with lock:
             if task['state'] == 'cancelling':
                 state, message = 'cancelled', 'Transcription cancelled.'
@@ -122,7 +123,8 @@ def catalogue():
             song = read(folder)
             items.append(dict(id=folder.name, title=song['title'], duration=song['duration'],
                               created=song['created'], band=bool(song.get('tracks')),
-                              bundled=folder.name in BUNDLED,
+                              bundled=folder.name in BUNDLED, family=song.get('family',folder.name),
+                              parent=song.get('parent'), draft=editor.draft_path(PROJECTS,folder).exists(),
                               notes=sum(len(t['notes']) for t in song.get('tracks',[song]))))
     items.sort(key=lambda item: (item['id']!='demo', item['created']), reverse=True)
     return {'projects':items, 'tunings':TUNINGS, 'mac':sys.platform=='darwin',
@@ -137,6 +139,7 @@ def upload(file: UploadFile | None = File(None), url: str = Form(''),
            start: float = Form(0.), end: float | None = Form(None)):
     if (file is None and not url.strip()) or (file is not None and url.strip()):
         raise HTTPException(400, 'Choose either a file or one link.')
+    is_midi = False
     link = None
     if file is None:
         try:
@@ -147,14 +150,17 @@ def upload(file: UploadFile | None = File(None), url: str = Form(''),
     else:
         filename = Path((file.filename or 'Performance').replace('\\','/')).name
         suffix = Path(filename).suffix.lower()
-        if suffix not in SUFFIXES:
+        is_midi = suffix in ('.mid','.midi')
+        if is_midi and (file.size or 0)>midi.LIMIT:
+            raise HTTPException(413, 'Choose a MIDI file up to 4 MB.')
+        if not is_midi and suffix not in SUFFIXES:
             raise HTTPException(400, 'Choose video or audio such as MP4, MOV, WAV, MP3 or FLAC.')
     if not (mode in ("solo", "trio", "quartet", "band", "three") and tuning in TUNINGS and 0 <= capo <= 12 and 2 <= meter <= 12
             and (bpm is None or 35 <= bpm <= 240) and (hand is None or 1 <= hand <= 24-capo)):
         raise HTTPException(400, 'Check the tuning, capo, tempo, hand position and time signature.')
     if file is not None and (file.size or 0) > MAX_BYTES:
         raise HTTPException(413, 'This file is over 4 GB. Trim your video or export a smaller copy.')
-    if mode != 'solo' and not band_available():
+    if not is_midi and mode != 'solo' and not band_available():
         raise HTTPException(400, 'Band mode needs the full installation. Run deploy.py install and restart.')
 
     def clean_title(value):
@@ -184,6 +190,8 @@ def upload(file: UploadFile | None = File(None), url: str = Form(''),
     except OSError as e:
         shutil.rmtree(folder, ignore_errors=True)
         raise HTTPException(507, 'Check available disk space and try again.') from e
+    if is_midi:
+        return submit(folder, lambda report: editor.import_midi(src,folder,title,report))
     return submit(folder, lambda report: analyze(src, folder, title=title, start=start,
                                                   end=end, report=report, **settings))
 
@@ -298,6 +306,7 @@ def remove(key: str):
     if key in BUNDLED:
         raise HTTPException(400, 'This example is bundled with Fretveil.')
     with lock:
+        editor.draft_path(PROJECTS,project(key)).unlink(missing_ok=True)
         shutil.rmtree(project(key))
         tasks.pop(key, None)
     return {'id':key}
@@ -350,9 +359,93 @@ def render_jianpu(song, tonic):
     return pdf
 
 
+@app.get('/api/projects/{key}/draft')
+def get_draft(key: str):
+    return editor.draft(PROJECTS, project(key))
+
+
+@app.put('/api/projects/{key}/draft')
+def put_draft(key: str, data: editor.Revision):
+    try:
+        return {'revision':editor.store(PROJECTS, project(key), data)}
+    except ValueError as exc:
+        raise HTTPException(409,str(exc)) from None
+
+
+@app.post('/api/projects/{key}/versions')
+def save_version(key: str, data: editor.Revision):
+    source=project(key)
+    folder=PROJECTS / uuid4().hex
+    folder.mkdir(mode=0o700)
+    return submit(folder, lambda report: editor.save_version(source,folder,data,report))
+
+
+@app.get('/api/projects/{key}/score/{part}.mid')
+def midi_file(key: str, part: str):
+    song=read(project(key))
+    try:
+        data=midi.midi_bytes(song,None if part=='all' else part)
+    except ValueError as exc:
+        raise HTTPException(404,str(exc)) from None
+    return attachment(song,part,'mid','audio/midi',data)
+
+
+def attachment(song, part, ext, mime, data):
+    title=re.sub(r'[/\\:*?"<>|]', '-',song['title'])
+    name=title+('' if part=='all' else ' - '+part)+'.'+ext
+    return Response(data,media_type=mime,headers={
+        'Content-Disposition': "attachment; filename*=UTF-8''"+quote(name,safe=''),
+        'Cache-Control':'no-store'})
+
+
+@app.get('/api/projects/{key}/score/{part}.pdf')
+def pdf_file(key: str, part: str):
+    folder=project(key)
+    song=read(folder)
+    if part!='all' and not any(p['id']==part for p in song.get('tracks',[])):
+        raise HTTPException(404,'No such part.')
+    gp=folder/(part+'.gp' if part!='all' else 'score.gp')
+    if not gp.exists() and part=='all':
+        gp=folder/'score.gp5'
+    try:
+        result=subprocess.run(['node',str(Path(__file__).with_name('score_pdf.mjs')),str(gp)],
+                              check=True,capture_output=True,timeout=180)
+    except (OSError,subprocess.SubprocessError) as exc:
+        raise HTTPException(500,'Could not typeset the score. Check the Guitar Pro export and PDF dependencies.') from exc
+    return attachment(song,part,'pdf','application/pdf',result.stdout)
+
+
+@app.get('/api/music-font')
+def music_font():
+    return FileResponse(ROOT/'node_modules/@coderline/alphatab/dist/font/Bravura.woff2',media_type='font/woff2')
+
+
+# Saving a correction should not block on re-encoding a long rehearsal.
+movie_lock=threading.Lock()
+
+
+def practice_copy(folder,song,name):
+    from .render import guitar_view,render_video
+    part=next((k for k,v in song.get('videos',{}).items() if v==name),None)
+    if not part or not song.get('editorVersion') or song.get('midiSource'):
+        raise HTTPException(404,'No video for this part.')
+    with movie_lock:
+        if (folder/name).is_file():
+            return
+        tmp=folder/('render-'+name)
+        try:
+            view=guitar_view(song,part) if song.get('tracks') else song
+            render_video(view,folder/'source.mp4',tmp,lambda *_:None)
+            tmp.replace(folder/name)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
 @app.get('/api/projects/{key}/{name}')
 def serve_file(key: str, name: str, save: bool = False):
     folder = project(key)
+    if name in ('practice.mp4','practice2.mp4','practice3.mp4') and not (folder/name).exists():
+        practice_copy(folder,read(folder),name)
     if name not in FILES or not (folder / name).exists():
         raise HTTPException(404, 'File not found.')
     song = read(folder)

@@ -11,6 +11,7 @@ import numpy as np
 from scipy.io import wavfile
 
 from .media import probe
+from .midi import midi_bytes, parse_midi
 from .pipeline import analyze
 from .server import DEMO, app, render_jianpu
 
@@ -55,6 +56,10 @@ def check(solo):
                 raise ValueError('No GP tracks')
         if not render_jianpu(song, 0).startswith(b'%PDF-'):
             raise ValueError('Missing numbered notation export')
+        score_midi = Path(tmp) / 'roundtrip.mid'
+        score_midi.write_bytes(midi_bytes(song))
+        if len(parse_midi(score_midi, 'Test')['notes']) != len(song['notes']):
+            raise ValueError('MIDI did not retain the demo notes')
         movie = probe(folder / 'practice.mp4')
         if movie['video'] is None or abs(movie['duration'] - song['duration']) > .15:
             raise ValueError('Practice video did not match the input duration')
@@ -63,7 +68,7 @@ def check(solo):
                 raise ValueError(f'Empty {name}')
         if not DEMO.exists():
             folder.rename(DEMO)
-    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV, Jianpu PDF")
+    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV, Jianpu PDF, MIDI")
 
 
 if __name__ == '__main__':

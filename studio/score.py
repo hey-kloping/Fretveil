@@ -32,6 +32,10 @@ PARTS = {
 }
 
 
+for i in range(1,17):
+    PARTS[f'midi{i}'] = (f'Part {i}', 0, i-1, (96,169,178))
+
+
 def _text(value, limit=128):
     text = unicodedata.normalize("NFC", str(value or ""))
     text = "".join(c for c in " ".join(text.split()) if c.isprintable())
@@ -43,8 +47,15 @@ def _legacy(text):
     return text.encode("cp1252", "ignore").decode("cp1252").strip()
 
 
-def _grid(tick):
-    return max(0, round(tick / GRID) * GRID)
+def _grid(tick, unit=GRID):
+    return max(0, round(tick / unit) * unit)
+
+
+def _attack_time(note):
+    # Retain fine editor timing to a 64th. Quantize the release independently.
+    unit = 30 if note.get("manual") or note.get("imported") else GRID
+    tick = _grid(note["tick"], unit)
+    return tick, max(unit, _grid(note["tick"] + note["ticks"], unit)-tick)
 
 
 def _bend_points(curve):
@@ -151,8 +162,7 @@ def _attacks(notes, capo, strings):
         string, fret = int(note["string"]), int(note["fret"])
         if not (1 <= string <= strings and 0 <= fret <= 24 - capo):
             raise ValueError("A note falls outside the playable instrument range.")
-        tick = _grid(note["tick"])
-        length = max(GRID, _grid(note["ticks"]))
+        tick, length = _attack_time(note)
         group = attacks.setdefault(tick, {})
         confidence = float(note.get("confidence") or 0)
         if string not in group or confidence > group[string]["confidence"]:
@@ -192,9 +202,10 @@ def _midi_attacks(notes, drums=False):
     """
     attacks, lanes = {}, {}
     low, high = (35, 81) if drums else (21, 108)
-    ordered = sorted(notes, key=lambda n: (_grid(n["tick"]), -float(n.get("confidence") or 0)))
+    ordered = sorted(notes, key=lambda n: (_attack_time(n)[0], -float(n.get("confidence") or 0)))
     for n in ordered:
-        tick, midi = _grid(n["tick"]), int(n["midi"])
+        tick, duration = _attack_time(n)
+        midi = int(n["midi"])
         if not low <= midi <= high:
             raise ValueError("A note falls outside the supported drum kit or pitched staff range.")
         group = attacks.setdefault(tick, {})
@@ -209,7 +220,7 @@ def _midi_attacks(notes, drums=False):
                        key=lambda k: lanes[k]["end"] if k in lanes else 0, default=None)
         if lane is None:
             continue
-        duration = GRID if drums else max(GRID, _grid(n["ticks"]))
+        duration = GRID if drums else duration
         lanes[lane] = group[lane] = dict(start=tick, end=tick + duration, fret=fret)
     return attacks
 
@@ -291,9 +302,9 @@ def _voices(part):
         if part.get("pianoScore"):
             # The two GP5 voices retain the original straight grid. The
             # native file gets the independent four-voice engraving below.
-            notes = [dict(n, tick=n.get("sourceTick", n["tick"]),
+            notes = [n if n.get("manual") else dict(n, tick=n.get("sourceTick", n["tick"]),
                           ticks=n.get("sourceTicks", n["ticks"])) for n in notes]
-        return [_midi_attacks([n for n in notes if (n["midi"] < 60) == left])
+        return [_midi_attacks([n for n in notes if bool(n.get("hand", n["midi"] < 60)) == left])
                 for left in (False, True)]
     strings = 4 if part["kind"] == "bass" else 6
     if not (0 <= part["capo"] <= 12 and len(part["tuning"]) == strings
@@ -340,6 +351,8 @@ def _write_score(song, path, first_tick):
     last = max((n["end"] for group in voices for attacks in group
                 for notes in attacks.values() for n in notes.values()), default=0)
     last = max(last, max(chords, default=0) + GRID)
+    if song.get('editorVersion'):
+        last = max(last, song.get('bars',0)*meter*PPQ)
     for part in parts:
         if part.get("pianoScore"):
             last = max(last, len(part["pianoScore"]["bars"]) * meter * PPQ)
@@ -372,7 +385,8 @@ def _write_score(song, path, first_tick):
             offset=int(part.get("capo", 0)), color=gp.Color(*color),
             fretCount=24 if fretted else 87,
             channel=gp.MidiChannel(
-                channel=channel, effectChannel=channel + 1 if fretted or part["id"] == "keys" else channel,
+                channel=part.get('channel',channel),
+                effectChannel=part.get('channel',channel + 1 if fretted or part["id"] == "keys" else channel),
                 instrument=part.get('program', program if "tracks" in song else 25),
             ),
         )

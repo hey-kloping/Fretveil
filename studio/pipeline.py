@@ -66,22 +66,25 @@ def export_timings(song, folder):
 
 def optimize_keyboards(song):
     """Engrave keyboard parts from live attacks before exporting any score."""
-    from .piano import arrange_piano
+    from .piano import arrange_piano, engrave_edits
     from .score import _pickup_start, _parts
     pianos = [t for t in song.get('tracks', []) if t['kind']=='keys' and t['notes']]
     if not pianos:
         return
-    count = Timeline(song).bars
+    count = max(song.get("bars",0), Timeline(song).bars)
     start = _pickup_start(song, _parts(song))
     for track in pianos:
-        if not track.get('pianoScore') or len(track['pianoScore']['bars']) != count:
+        if song.get("editorVersion"):
+            engrave_edits(song, track, start, count)
+        elif not track.get('pianoScore') or len(track['pianoScore']['bars']) != count:
             arrange_piano(song, track, start, count)
     song['bars'] = count
 
 
 def export_scores(song, folder, report):
     optimize_keyboards(song)
-    song['anchors'] = anchors(song)
+    if not song.get('editorVersion'):
+        song['anchors'] = anchors(song)
     song['bars'] = max(Timeline(song).bars, song.get('bars',0))
     song['created'] = time.time()
     report(.56, 'Writing the Guitar Pro score and parts')
