@@ -6,15 +6,15 @@
 <p align="center">
   <b>简体中文</b> · <a href="README.en.md">English</a>　│　
   <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip"><b>下载 Fretveil</b></a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Amber-Room.gp">示例总谱</a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Amber-Room.mp4">24 秒练习视频</a>
+  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.gp">示例总谱</a> ·
+  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.mp4">24 秒练习视频</a>
 </p>
 
-![演奏画面、动态指板、和弦和六线谱同步播放，击弦处标有 H](media/follow-the-tab.gif)
+![现场电吉他半速回放，动态指板和六线谱同步显示推弦、回落与颤音](media/live-bends.gif)
 
 ## 单独听清第二把吉他
 
-《Amber Room》只有一份立体声录音。点亮 **Solo**，在两把吉他、贝斯、鼓和键盘之间切换，听同一小节里每件乐器弹了什么。
+从一段立体声录音中分出五条声部。点亮 **Solo**，在两把吉他、贝斯、鼓和键盘之间切换，听同一小节里每件乐器弹了什么。
 
 ![在五条分轨之间切换，查看吉他与贝斯谱、鼓点和键盘音符](media/solo-the-band.gif)
 
@@ -55,6 +55,6 @@ Windows 用 `py -3.12` 替换 `python3.12`。看到 `Fretveil OK` 后，打开�
 
 支持本地音视频文件，单文件最大 4 GB，每次分析最长 20 分钟。看不清指板时可按声音推断把位。两把吉他声像重叠时可能合并成一轨。请对照原录音校对弦品、技巧和和弦。此版本自动转写器乐声部。
 
-音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。吉他画面截取自 [MagCIL](https://github.com/magcil/guitar_style_dataset) 的 Carvin 演奏片段，已裁切并叠加应用界面，保留 [MIT 许可](media/MagCIL-LICENSE)。《Amber Room》是为 Fretveil 创作的器乐示例。
+音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。首图展示人工校对过的现场演奏片段。分轨演示和下载样例使用原创器乐录音。
 
 </details>

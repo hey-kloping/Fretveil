@@ -6,15 +6,15 @@ Drop in audio or video, listen to individual parts, fix a note and export a prac
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b>　│　
   <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Fretveil.zip"><b>Download Fretveil</b></a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Amber-Room.gp">Sample score</a> ·
-  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Amber-Room.mp4">24-second practice video</a>
+  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.gp">Sample score</a> ·
+  <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Band-Example.mp4">24-second practice video</a>
 </p>
 
-![Guitar footage, fret positions, chord changes and tab move together, with H marking hammer-ons](media/follow-the-tab.gif)
+![A live electric guitar solo at half speed with synchronized fret positions, bends, releases and vibrato](media/live-bends.gif)
 
 ## Hear the second guitar
 
-“Amber Room” starts as a single stereo recording. Turn on **Solo** and switch between two guitars, bass, drums and keys to hear what each player does in the same bar.
+One stereo recording, five instrumental parts. Turn on **Solo** and switch between two guitars, bass, drums and keys to hear what each player does in the same bar.
 
 ![Switching between five parts reveals guitar and bass tab, drum hits and a piano roll](media/solo-the-band.gif)
 
@@ -55,6 +55,6 @@ On Windows, replace `python3.12` with `py -3.12`. After the installer prints `Fr
 
 Use local recordings up to 4 GB and analyze up to 20 minutes at a time. If the neck is out of view, Fretveil can infer fingering from audio. Guitars that overlap in the stereo mix may share a single tab. Check fingerings, techniques and chords against the recording. This version transcribes instrumental parts.
 
-Powered by [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The guitar footage is a cropped Carvin excerpt from [MagCIL](https://github.com/magcil/guitar_style_dataset) shown inside Fretveil under the [MIT license](media/MagCIL-LICENSE). “Amber Room” is an original instrumental written for Fretveil.
+Powered by [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The first GIF shows a manually reviewed live performance. The five-part demo and the sample downloads use an original instrumental recording.
 
 </details>
