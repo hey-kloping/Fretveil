@@ -12,7 +12,7 @@ from scipy.io import wavfile
 
 from .media import probe
 from .pipeline import analyze
-from .server import DEMO, app
+from .server import DEMO, app, render_jianpu
 
 
 def arpeggio():
@@ -53,6 +53,8 @@ def check(solo):
         with ZipFile(folder / 'score.gp') as gp:
             if not ET.fromstring(gp.read('Content/score.gpif')).findall('Tracks/Track'):
                 raise ValueError('No GP tracks')
+        if not render_jianpu(song, 0).startswith(b'%PDF-'):
+            raise ValueError('Missing numbered notation export')
         movie = probe(folder / 'practice.mp4')
         if movie['video'] is None or abs(movie['duration'] - song['duration']) > .15:
             raise ValueError('Practice video did not match the input duration')
@@ -61,7 +63,7 @@ def check(solo):
                 raise ValueError(f'Empty {name}')
         if not DEMO.exists():
             folder.rename(DEMO)
-    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV")
+    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV, Jianpu PDF")
 
 
 if __name__ == '__main__':

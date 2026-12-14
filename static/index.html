@@ -30,6 +30,7 @@
         <a id="partStem" download hidden></a>
         <a id="timings" download hidden><i data-icon="list-music"></i>Note timings <small>.csv</small></a>
         <a id="chart" download hidden><i data-icon="list-music"></i>Chord changes <small>.csv</small></a>
+        <a id="jpExport" download hidden><i data-icon="file-music"></i>简谱 · Jianpu <small>.pdf</small></a>
         <a id="gp5" download><i data-icon="music-2"></i>Legacy score <small>.gp5</small></a>
         <a id="film" download><i data-icon="film"></i>Practice video <small>.mp4</small></a>
       </div>
@@ -102,9 +103,11 @@
         <div class="spacer"></div>
         <button class="plain" id="marks" aria-label="Guitar techniques" title="Guitar techniques"><i data-icon="guitar"></i><span>Techniques</span></button>
         <button id="edit" class="plain" aria-pressed="false" title="Edit tablature" aria-label="Edit tablature"><i data-icon="pencil-line"></i><span>Edit tab</span></button>
-        <div class="switch" id="pianoView" role="group" aria-label="Piano notation" hidden>
+        <div class="switch" id="pianoView" role="group" aria-label="Score format" hidden>
+          <button id="showTab" aria-pressed="true" title="Guitar or bass tablature">Tab</button>
           <button id="showSheet" aria-pressed="false" title="Read the piano grand staff">Sheet</button>
           <button id="showRoll" aria-pressed="false" title="View the piano roll">Roll</button>
+          <button id="showNumbers" aria-pressed="false" title="简谱 · Numbered musical notation">简谱</button>
         </div>
         <div class="divider"></div>
         <div class="zoom" id="scoreZoom">
@@ -114,6 +117,14 @@
         </div>
         <div class="divider"></div>
         <button id="expand" class="icon plain" aria-label="Expand score" title="Expand score"><i data-icon="expand"></i></button>
+      </div>
+      <div id="jianpuTools" hidden>
+        <select id="jpKey" aria-label="简谱调号 · Key of 1" title="更改简谱调号，不改变原曲音高"></select>
+        <span id="jpMeter"></span>
+        <span id="jpGuide">0 休止　— 延音　上下点表示八度</span>
+        <button class="icon plain" id="jpHelp" aria-label="简谱读法 · How to read Jianpu" title="简谱读法"><i data-icon="circle-help"></i></button>
+        <div class="spacer"></div>
+        <a id="jpSave" download title="导出当前声部的简谱 · Download this part as PDF"><i data-icon="download"></i>简谱 PDF</a>
       </div>
       <div id="staff" aria-label="Guitar tab, select a position to seek"></div>
       <div id="editTools" hidden>

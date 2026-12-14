@@ -11,7 +11,7 @@
 
 **Fretveil 是一款在本机运行的自动扒谱和跟练工具。** 拖入音频、视频，或粘贴 YouTube、B 站链接，就能把吉他独奏扒成六线谱，也能从乐队现场中分出吉他、贝斯、鼓和键盘，生成各声部的乐谱和整首歌的和弦进行。
 
-原曲、指板和乐谱同步播放。放慢难句，边听边改，再导出 **Guitar Pro 8 总谱与分谱**或 **1080p 跟练视频**。
+原曲、指板和乐谱同步播放。放慢难句，边听边改，导出 **Guitar Pro 8 乐谱**、**简谱 PDF** 或 **1080p 跟练视频**。
 
 ![现场吉他半速回放，指板和六线谱同步显示推弦、回落与颤音](media/live-bends.gif)
 
@@ -57,6 +57,13 @@ python3.12 deploy.py start
     </td>
   </tr>
   <tr>
+    <td colspan="2" valign="top">
+      <strong>从六线谱切到简谱</strong>
+      <p>选中吉他、贝斯或键盘，点 <b>简谱</b> 即可跟着原曲读数字。调号可自动估算或手选，切换时原曲音高不变。 <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Jianpu-Example.pdf">下载示例简谱（PDF）</a></p>
+      <img src="media/jianpu.png" width="100%" alt="第一把吉他的简谱，显示调号、和弦、八度点与当前拍">
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <img src="media/chord-chart.png" width="100%" alt="和弦进行表标出每次变化的时间和小节号"><br>
       <strong>从和弦跳回原曲</strong>
@@ -97,6 +104,6 @@ Fretveil 生成的是**可编辑的乐谱初稿**。建议对照原录音校谱�
 
 支持 YouTube、哔哩哔哩（含 b23.tv 和分 P）、Vimeo、SoundCloud 单曲及 HTTPS 音视频直链。平台链接由 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 读取。请仅导入有权下载的公开素材。
 
-音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
+音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，简谱排版使用 [PDFKit](https://github.com/foliojs/pdfkit)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
 
 </details>

@@ -527,3 +527,70 @@ dialog:has(#setup){width:min(506px,94vw)}
 #invalid:empty{display:none}
 #setup .actions{position:sticky;bottom:-26px;background:#1c1d20;padding:8px 0;margin:6px 0 -8px}
 @media(max-width:410px){dialog:has(#setup){padding-inline:16px}.sourceTabs{gap:12px}.sourceTabs button{font-size:14px}}
+
+/* Movable-do numbered notation shares the player's transport and score zoom. */
+#pianoView #showNumbers[aria-pressed=true]{background:#493124;color:#ffc29c;border-color:#805039}
+#jianpuTools{display:flex;align-items:center;gap:14px;border-top:1px solid #343537;padding:11px 0 5px;color:#aeb1b7;font-size:13px}
+#jpKey,#jpSave{height:33px;font-size:13px;border-radius:8px}
+#jpKey{width:auto;max-width:138px;padding:0 9px;font-weight:680;background:#26282a;color:#f7f3ee}
+#jpMeter{font-family:var(--mono);color:#e2dfdc}
+#jpGuide{letter-spacing:.02em;border-left:1px solid #434546;padding-left:14px}
+#jpSave{border:1px solid #405852;color:#99e4d4;background:#223130;display:flex;align-items:center;gap:7px;text-decoration:none;white-space:nowrap;padding:0 12px;font-weight:650}
+#jpSave:hover{background:#2c423d}
+#jpSave .ic,#jpHelp .ic{width:16px;height:16px;margin:0}
+#jpHelp{width:25px;height:28px;color:var(--muted);margin-left:-7px}
+.notation #staff.numbered{height:var(--paper-height,128px);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#53565b transparent;overscroll-behavior-x:contain}
+#staff.numbered svg{position:static;display:block;width:var(--paper-width);height:var(--paper-height);overflow:hidden}
+.jpBar.now rect{fill:#ff89510b}
+.jpSymbol{cursor:pointer}
+.jpSymbol:hover rect{stroke:var(--accent)}
+.jpSymbol.now[data-id] rect{fill:var(--accent)}
+.jpSymbol.now[data-id] text{fill:#221610}
+.jpSymbol.now{color:#ffad78}
+.jpSymbol.now[data-id] line:only-of-type{stroke:#221610}
+.notation>.row{height:auto;min-height:44px;flex-wrap:wrap;row-gap:5px}
+#pianoView{white-space:nowrap}
+@container(max-width:1060px){
+  .row:has(#parts:not([hidden])){height:auto;flex-wrap:wrap;row-gap:6px}
+  #parts{width:100%;margin-top:5px}
+  #parts button{flex:1}
+  .duet #parts{display:grid;grid-template-columns:repeat(var(--part-count,7),minmax(0,1fr))}
+}
+@container(max-width:720px){
+  .duet #parts{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container(max-width:590px){
+  #jpGuide{display:none}
+  #jianpuTools{gap:10px}
+  #pianoView button{min-width:42px;padding:0 6px;font-size:12px}
+  #singleTitle{display:none}
+  .notation .row #zoom{display:none}
+  .notation .row .divider{display:none}
+}
+@container(max-width:390px){
+  #pianoView{margin:0}
+  .notation .row #bar{font-size:11px;padding-left:5px}
+  #jpKey{max-width:111px}
+  .notation .row #solo{padding:0 5px;margin:0;font-size:12px}
+  .notation .row #marks,.notation .row #edit{width:29px}
+}
+@container(max-width:1360px){
+  .notation .row:has(#parts:not([hidden])) #marks span,.notation .row:has(#parts:not([hidden])) #edit span{display:none}
+  .notation .row:has(#parts:not([hidden])) #marks svg,.notation .row:has(#parts:not([hidden])) #edit svg:first-child{margin:0}
+  .notation .row:has(#parts:not([hidden])) #edit,.notation .row:has(#parts:not([hidden])) #marks{width:34px;padding:0}
+  .duet .notation #parts button{padding:0 7px;gap:5px;font-size:13px}
+  .duet .notation .row .divider,.duet .notation .row #bar span{display:none}
+}
+@container(max-width:1160px){
+  .duet .notation .row{height:auto;flex-wrap:wrap;row-gap:6px}
+  .duet .notation #parts{width:100%;margin-top:4px}
+  .duet .notation #parts button{flex:1}
+}
+@container(max-width:440px){
+  .duet .notation #parts button{padding:0 1px;font-size:12px}
+}
+@container(max-width:319px){
+  #jpMeter,.notation .row #scoreZoom{display:none}
+  .notation #parts button{font-size:11px;padding:0 2px}
+  #jianpuTools{gap:6px}
+}

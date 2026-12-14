@@ -9,12 +9,12 @@ import subprocess
 import sys
 import threading
 import tempfile
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from uuid import uuid4
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -314,6 +314,40 @@ def open_score(key: str, part: str=''):
     if sys.platform != 'darwin' or subprocess.call(['open','-a','Guitar Pro 8',str(path)]) != 0:
         raise HTTPException(400, 'Could not launch Guitar Pro 8. Download the score and open it manually.')
     return {'ok':True}
+
+
+@app.get('/api/projects/{key}/jianpu/{part}/{tonic}.pdf')
+def number_score(key: str, part: str, tonic: int):
+    if not 0 <= tonic <= 11:
+        raise HTTPException(400, 'Choose the pitch of 1.')
+    song = read(project(key))
+    if song.get('tracks'):
+        track = next((t for t in song.pop('tracks') if t['id'] == part), None)
+        if not track or track.get('kind') == 'drums':
+            raise HTTPException(404, 'Choose a pitched instrument or voice.')
+        song.update(track)
+    elif part != 'guitar1':
+        raise HTTPException(404, 'Unknown instrument.')
+    if not song.get('notes'):
+        raise HTTPException(404, 'No notes in this part.')
+    pdf = render_jianpu(song, tonic)
+    title = re.sub(r'[/\\:*?"<>|]', '-', song['title'])
+    name = title + ' - ' + song.get('name', 'Guitar') + ' - Jianpu.pdf'
+    return Response(pdf, media_type='application/pdf', headers={
+        'Content-Disposition': "attachment; filename*=UTF-8''" + quote(name, safe=''),
+        'Cache-Control': 'no-store',
+    })
+
+
+def render_jianpu(song, tonic):
+    data = {k: song[k] for k in ('title', 'name', 'kind', 'meter', 'bpm', 'bars', 'notes', 'chords') if k in song}
+    try:
+        pdf = subprocess.run(['node', str(Path(__file__).with_name('jianpu_pdf.mjs'))],
+                             input=json.dumps(dict(song=data, key=tonic)).encode(),
+                             capture_output=True, check=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise HTTPException(500, 'Could not render the numbered score. Run deploy.py install and restart.') from None
+    return pdf
 
 
 @app.get('/api/projects/{key}/{name}')

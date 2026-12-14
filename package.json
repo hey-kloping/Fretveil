@@ -1,1 +1,1 @@
-{"name":"fretveil","version":"1.1.0","private":true,"dependencies":{"@coderline/alphatab":"1.9.0"},"devDependencies":{"lucide-static":"1.91.0"}}
+{"name":"fretveil","version":"1.2.0","private":true,"dependencies":{"@coderline/alphatab":"1.9.0","pdfkit":"0.21.0"},"devDependencies":{"lucide-static":"1.91.0"}}

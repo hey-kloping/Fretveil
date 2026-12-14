@@ -1,3 +1,4 @@
+import {keys as jpKeys, inferKey} from './jianpu.mjs'
 import {Score, pitch, octave, voiceColors, bendAmount, bendLabel, bendPreview, techniqueGlyph} from './score.js'
 
 const $ = id => document.getElementById(id)
@@ -145,12 +146,24 @@ function showTechniques(onlyBends=false){
 }
 bind('marks',()=>showTechniques())
 bind('bendLive',()=>showTechniques(score.live(video.currentTime).some(n=>n.bend?.length)))
+let numberView=false, detectedKey=0
+function notationKey(){
+  return $('jpKey').value==='auto'?detectedKey:Number($('jpKey').value)
+}
+function numberLinks(){
+  const allowed=!score.isDrums && score.notes.length>0
+  $('jpExport').hidden=$('jpSave').hidden=!allowed
+  if(!allowed)return
+  const url='/api/projects/'+project+'/jianpu/'+encodeURIComponent(selected)+'/'+notationKey()+'.pdf?save=true'
+  $('jpSave').href=$('jpExport').href=url
+}
 function selectPart(id) {
   selected=id
   const part=record.tracks?.find(t=>t.id===id)
   song=part?{...record,...part}:record
   const old=score
-  score=new Score(song)
+  score=new Score(song,numberView,notationKey())
+  numberLinks()
   if(old) score.frets=old.frets
   const fretted=song.tuning.length>0
   const vocal=song.kind==='vocal'
@@ -166,9 +179,8 @@ function selectPart(id) {
   }else $('film').innerHTML=icon('film')+'Practice video <small>.mp4</small>'
   $('parts').hidden=$('solo').hidden=!part
   $('singleTitle').hidden=!!part
-  $('marks').hidden=$('edit').hidden=$('frets').parentElement.hidden=!fretted
+  $('marks').hidden=$('frets').parentElement.hidden=!fretted
   $('boardName').textContent=vocal?'Vocal lines':part?part.name+(fretted?' · Fretboard':''):'Fretboard'
-  $('staff').setAttribute('aria-label',(part?.name||'Guitar')+' score. Select a note to seek.')
   $('partScore').hidden=$('partStem').hidden=$('bundle').hidden=!part
   if(part){
     $('parts').style.setProperty('--part-count',record.tracks.length)
@@ -303,14 +315,38 @@ bind('frets',()=>displayFrets(true))
 bind('notes',()=>displayFrets(false))
 bind('out',()=>zoom(-25))
 bind('in',()=>zoom(25))
-function pianoView(sheet){
-  if(!score?.pianoPages)return
-  score.reading=sheet
+function changeNotation(numbers,sheet=false){
+  if(!score || score.isDrums)return
+  if(score.numbered===numbers && (numbers || !score.pianoPages || score.grandStaff===sheet))return
+  confirmLeave(()=>{
+    setEditing(false)
+    numberView=score.numbered=numbers
+    if(!numbers)score.reading=sheet
+    score.key=notationKey()
+    localStorage.setItem('numbers:'+project,numbers?'1':'0')
+    score.invalidate()
+    $('staff').scrollLeft=0
+    draw()
+  })
+}
+bind('showSheet',()=>changeNotation(false,true))
+bind('showRoll',()=>changeNotation(false))
+bind('showTab',()=>changeNotation(false))
+bind('showNumbers',()=>changeNotation(true))
+$('jpKey').onchange=()=>{
+  if(!score)return
+  localStorage.setItem('jpKey:'+project,$('jpKey').value)
+  score.key=notationKey()
+  score.measures=null
+  numberLinks()
   score.invalidate()
   draw()
 }
-bind('showSheet',()=>pianoView(true))
-bind('showRoll',()=>pianoView(false))
+bind('jpHelp',()=>popup('简谱 · Jianpu',`
+  <p><b>1 = ${jpKeys[notationKey()]}</b>　数字 1 至 7 依次表示七个音级。调号按实际音高标记，小调以 6 为主音。切换调号只改变读谱方式。</p>
+  <h3>音高与和弦</h3><p>上方每个点升一个八度，下方每个点降一个八度。♯ 和 ♭ 分别升、降半音。上下叠放的数字同时发声。钢琴双行中 R 为右手，L 为左手。</p>
+  <h3>节奏与延音</h3><p>0 是休止符，横线 — 表示再延长一拍。下划线每多一条，时值减半。右侧附点延长一半，小弧线表示延续前一个音。上方的 3 表示三连音。</p>
+  <h3>Reading the numbers</h3><p>1–7 are scale degrees. Dots above or below shift octaves. 0 is a rest, a dash adds a beat, and an arc carries a note. Each underline halves the duration. Stacked notes sound together.</p>`))
 bind('videoFull',()=>{
   if(document.fullscreenElement)document.exitFullscreen()
   else if($('movie').requestFullscreen)$('movie').requestFullscreen()
@@ -319,7 +355,7 @@ bind('videoFull',()=>{
 bind('expand',()=>{
   const expanded=$('notation').classList.toggle('expanded')
   control('expand',expanded?'Collapse score':'Expand score',expanded?'minimize':'expand')
-  if(score?.grandStaff){score.invalidate();draw()}
+  if(score?.grandStaff || score?.numbered){score.invalidate();draw()}
   $(expanded?'notation':'studio').scrollIntoView({block:expanded?'center':'end',behavior:'smooth'})
 })
 $('rate').onchange=playbackSpeed
@@ -327,6 +363,12 @@ $('volume').oninput=e=>{userMuted=false;video.volume=Number(e.target.value);volu
 $('seek').oninput=e=>seek(Number(e.target.value))
 $('staff').onclick=e=>{
   if(!score)return
+  if(score.numbered){
+    const cell=e.target.closest('.jpSymbol')
+    const tick=cell?Number(cell.dataset.from):score.atX(e.clientX-$('staff').getBoundingClientRect().left)
+    seek(score.seconds(tick)+.002)
+    return
+  }
   const bar=e.target.closest('[data-measure]')
   if(bar){
     const tick=(Number(bar.dataset.measure)-1)*score.barTicks
@@ -379,6 +421,13 @@ async function load(id,initial=false,link=null){
   localStorage.setItem('last',id)
   project=id
   record=next
+  detectedKey=inferKey(next)
+  numberView=localStorage.getItem('numbers:'+project)==='1'
+  const savedKey=localStorage.getItem('jpKey:'+project)
+  $('jpKey').innerHTML='<option value="auto">1 = '+jpKeys[detectedKey]+' · 自动</option>'+
+    jpKeys.map((name,i)=>'<option value="'+i+'">1 = '+name+'</option>').join('')
+  $('jpKey').value=jpKeys[savedKey]?savedKey:'auto'
+  $('jpMeter').textContent=next.meter+'/4'
   solo=false
   lastChange=''
   score=null

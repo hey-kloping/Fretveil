@@ -1,3 +1,4 @@
+import {measures, system, paintDigit} from './jianpu.mjs'
 const names = 'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')
 export const pitch = n => names[n % 12]
 export const octave = n => Math.floor(n / 12) - 1
@@ -209,7 +210,9 @@ function pagePosition(anchors,value,from,to){
 }
 
 export class Score {
-  constructor(song) {
+  constructor(song, numbered=false, key=0) {
+    this.numbered=numbered && song.kind!=='drums'
+    this.key=key
     this.song = song
     this.isVocal = song.kind==='vocal'
     this.pianoPages=song.kind==='keys' && song.pianoPages?.length?song.pianoPages:null
@@ -232,18 +235,31 @@ export class Score {
     this.lastLive = null
     this.lastBar = null
     this.page = null
+    this.numberPages=null
     this.waveWidth = 0
     this.maxLength = this.notes.reduce((v,n) => Math.max(v,n.end-n.time),.13)
     this.maxTicks = this.notes.reduce((v,n) => Math.max(v,n.ticks),120)
     this.byTime = [...this.notes].sort((a,b)=>a.time-b.time)
     this.byTick = [...this.notes].sort((a,b) => a.tick-b.tick)
     this.hasBends=this.strings>0 && this.notes.some(n=>!n.remove && (n.bend?.length || vibrates(n)))
-    $('staff').classList.toggle('hasBends',this.hasBends)
-    this.grandStaff=Boolean(this.pianoPages && (this.reading??$('staff').clientWidth>=680))
+    $('staff').classList.toggle('hasBends',this.hasBends && !this.numbered)
+    this.grandStaff=Boolean(!this.numbered && this.pianoPages && (this.reading??$('staff').clientWidth>=680))
     $('staff').classList.toggle('grandStaff',this.grandStaff)
-    $('pianoView').hidden=!this.pianoPages
+    $('staff').classList.toggle('numbered',this.numbered)
+    $('pianoView').hidden=this.isDrums
+    $('showTab').hidden=!this.strings
+    $('showTab').setAttribute('aria-pressed',!this.numbered && !!this.strings)
+    $('showSheet').hidden=!this.pianoPages
+    $('showRoll').hidden=!this.isPiano
+    $('showNumbers').setAttribute('aria-pressed',this.numbered)
+    $('jianpuTools').hidden=!this.numbered
+    $('edit').hidden=this.numbered || !this.strings
+    $('singleTitle').textContent=this.numbered?'简谱':'Tablature'
+    if(this.numbered && !this.measures)this.measures=measures(this.song,this.key)
+    $('staff').setAttribute('aria-label',(this.song.name||'Guitar')+
+      (this.numbered?' · 简谱 · Numbered score':' score')+'. Select a note to seek.')
     $('showSheet').setAttribute('aria-pressed',this.grandStaff)
-    $('showRoll').setAttribute('aria-pressed',!this.grandStaff)
+    $('showRoll').setAttribute('aria-pressed',!this.numbered && !this.grandStaff)
     $('scoreZoom').hidden=this.grandStaff
   }
   convert(value, input, output, rate) {
@@ -281,7 +297,21 @@ export class Score {
       $('out').disabled=maxBars>=limit
       $('in').disabled=maxBars<=1
     }
-    const page = this.grandStaff?Math.max(0,upper(this.pianoPages,bar+1,'first')-1):Math.floor(bar/maxBars)
+    if(this.numbered && !this.numberPages){
+      this.numberPages=[]
+      const available=width*1.13-(this.measures[0].lower.length?28:4)
+      let used=0,group
+      for(const bar of this.measures){
+        if(!group || group.count>=maxBars || used+bar.width>available){
+          group={first:bar.index,count:0}
+          used=0
+        }
+        group.count++
+        used+=bar.width
+        this.numberPages.push(group)
+      }
+    }
+    const page = this.numbered?this.numberPages[bar].first:this.grandStaff?Math.max(0,upper(this.pianoPages,bar+1,'first')-1):Math.floor(bar/maxBars)
     const barChanged=bar!==this.lastBar
     if (barChanged) {
       $('bar').innerHTML = `<b>Bar ${bar+1}</b><span> of ${this.bars}</span>`
@@ -289,10 +319,12 @@ export class Score {
     }
     if(this.page !== page) {
       this.page = page
-      if(this.grandStaff)this.pianoSheet(width,this.pianoPages[page])
+      if(this.numbered)this.numberSheet(width,this.numberPages[bar].count)
+      else if(this.grandStaff)this.pianoSheet(width,this.pianoPages[page])
       else this.sheet(width,maxBars)
       this.lastLive = null
     }
+    if(this.numbered)this.highlightNumbers(bar,tick)
     if(this.grandStaff && barChanged)this.highlightMeasure(this.pianoPages[page],bar+1)
     if(this.lastLive !== state) {
       this.lastLive = state
@@ -304,13 +336,67 @@ export class Score {
         note.querySelector('text')?.setAttribute('fill',active ? '#241409' : this.isPiano ? '#15252b' : '#f6f5f3')
       }
     }
-    const x = Math.min(this.x(tick),this.grandStaff?this.paperWidth-2:width-9)
-    if(this.grandStaff && this.paperWidth>width){
+    const x = Math.min(this.x(tick),this.numbered?this.numberWidth-2:this.grandStaff?this.paperWidth-2:width-9)
+    if((this.grandStaff||this.numbered) && this.paperWidth>width){
       const staff=$('staff')
-      if(x<staff.scrollLeft || x>staff.scrollLeft+width-3)staff.scrollLeft=Math.max(0,x-width*.25)
+      const cursor=this.numbered?x*this.numberScale:x
+      if(cursor<staff.scrollLeft || cursor>staff.scrollLeft+width-3)staff.scrollLeft=Math.max(0,cursor-width*.25)
     }
     $('cursor').setAttribute('transform',`translate(${x} 0)`)
     this.wave(time)
+  }
+  numberSheet(viewport,count){
+    const staff=$('staff'), expanded=$('notation').classList.contains('expanded')
+    const bars=this.measures.slice(this.page,this.page+count)
+    const row=system(bars,viewport)
+    const scale=expanded?1.35:Math.max(.76,viewport/row.width)
+    this.numberScale=scale
+    this.paperWidth=row.width*scale
+    this.numberWidth=row.width
+    staff.scrollLeft=0
+    const h=row.height
+    staff.style.setProperty('--paper-width',this.paperWidth+'px')
+    staff.style.setProperty('--paper-height',(h*scale)+'px')
+    this.x=tick=>pagePosition(row.anchors,tick,0,1)
+    this.atX=x=>pagePosition(row.anchors,(x+staff.scrollLeft)/scale,1,0)
+    const midis=row.items.filter(n=>n.midi).map(n=>n.midi)
+    this.rollLow=midis.length?Math.min(...midis):48
+    this.rollHigh=midis.length?Math.max(...midis):72
+    let g=row.ranges.map(b=>`<g class="jpBar" data-bar="${b.bar}">`+
+      rect(b.left,0,b.right-b.left,h,8,'transparent')+'</g>').join('')
+    const inks={note:'#ece9e3',rest:'#888e95',chord:'#88dfce',muted:'#a8abb2',guide:'#414344',rule:'#66686b'}
+    for(const n of row.items){
+      const color=inks[n.ink]
+      if(n.type==='line')g+=line(n.x,n.y,n.end,n.bottom,color,n.weight)
+      else if(n.type==='label')g+=text(n.x,n.y,n.value,color,n.size,650,n.align)
+      else {
+        const seek=n.id===undefined?'':` data-id="${n.id}"`
+        const name=n.id===undefined?'Rest':(n.dash?'Hold ':n.tie?'Continue ':'')+tone(n.midi)
+        g+=`<g class="jpSymbol" data-from="${n.tick}" data-until="${n.until}"${seek} color="${color}"><title>${name}</title>`
+        g+=rect(n.x-9,n.y-12,18,24,5,'transparent')
+        paintDigit(n,{
+          line:(x,y,r,b,w)=>{g+=line(x,y,r,b,'currentColor',w)},
+          dot:(x,y,r)=>{g+=dot(x,y,r,'currentColor')},
+          text:(x,y,label,size)=>{g+=text(x,y,label,'currentColor',size,690)},
+          curve:(x,y,x1,y1,x2,y2,r,b,w)=>{g+=`<path d="M${x} ${y}C${x1} ${y1} ${x2} ${y2} ${r} ${b}" fill="none" stroke="currentColor" stroke-width="${w}"/>`}
+        })
+        g+='</g>'
+      }
+    }
+    g+='<g id="cursor" pointer-events="none">'+line(0,29,0,h-4,'#ff88518a',1.4)+
+      '<path d="M-4 24h8l-4 6Z" fill="'+accent+'"/></g>'
+    staff.innerHTML=svg(row.width,h,g)
+    this.symbols=[...staff.querySelectorAll('.jpSymbol')]
+    this.jpTick=null
+  }
+  highlightNumbers(bar,tick){
+    const cell=Math.floor(tick/40)
+    if(this.jpTick===cell)return
+    this.jpTick=cell
+    for(const el of this.symbols){
+      el.classList.toggle('now',+el.dataset.from<=tick && tick<+el.dataset.until)
+    }
+    for(const el of $('staff').querySelectorAll('.jpBar'))el.classList.toggle('now',+el.dataset.bar===bar)
   }
   wave(time) {
     const canvas = $('waveform'), w = canvas.clientWidth, h = canvas.clientHeight

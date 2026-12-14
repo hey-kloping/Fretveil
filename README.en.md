@@ -11,7 +11,7 @@
 
 **Fretveil transcribes music on your computer and helps you practice it.** Drop in audio or video, or paste a YouTube or Bilibili link. Get tab for a guitar solo, or separate a live band recording into guitar, bass, drums and keys with a score for each part and a chord chart for the song.
 
-The recording, fretboard and score play in sync. Slow down a tricky phrase, edit it by ear and export **Guitar Pro 8 scores and parts** or a **1080p practice video**.
+The recording, fretboard and score play in sync. Slow down a tricky phrase, edit it by ear and export **Guitar Pro 8 scores**, **Jianpu PDFs** or a **1080p practice video**.
 
 ![A live guitar solo at half speed with synchronized fret positions, bends, releases and vibrato](media/live-bends.gif)
 
@@ -57,6 +57,13 @@ The installer prints `Fretveil OK` after the self-test. Open the local address p
     </td>
   </tr>
   <tr>
+    <td colspan="2" valign="top">
+      <strong>Switch to numbered notation</strong>
+      <p>Select guitar, bass or keys and click <b>简谱</b> to follow the numbers in sync. Set the key of 1 manually or use the estimated key. The audio stays at its original pitch. <a href="https://github.com/YangLiu14/Fretveil/releases/latest/download/Jianpu-Example.pdf">Download a sample Jianpu PDF</a></p>
+      <img src="media/jianpu.png" width="100%" alt="Numbered guitar notation with key, chords, octave dots and current beat">
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <img src="media/chord-chart.png" width="100%" alt="Chord changes with timestamps and bar numbers"><br>
       <strong>Jump to a chord</strong>
@@ -97,6 +104,6 @@ Found a mismatch? [Open an issue](https://github.com/YangLiu14/Fretveil/issues) 
 
 Import YouTube, Bilibili (including b23.tv and individual parts), Vimeo or SoundCloud tracks via [yt-dlp](https://github.com/yt-dlp/yt-dlp), or use a direct HTTPS media link. Use public recordings you have permission to download.
 
-Fretveil uses [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The live demo and bend list show a manually reviewed score. The five-part demo and sample downloads use an original instrumental recording.
+Fretveil uses [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, [PDFKit](https://github.com/foliojs/pdfkit) for numbered scores, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The live demo and bend list show a manually reviewed score. The five-part demo and sample downloads use an original instrumental recording.
 
 </details>
