@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fretveil — Transcription studio</title>
+  <meta name="description" content="Transcribe a band or guitar performance on your computer, check each note against the video and export a Guitar Pro score.">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <meta name="theme-color" content="#111213">
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a href="#studio" class="skip">Skip to studio</a>
+  <header><div class="wrap toolbar">
+    <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">Fretveil</div>
+    <div class="divider"></div>
+    <button class="plain" id="library" title="Project library" aria-label="Project library"><i data-icon="folder"></i><span>Projects</span><i class="tiny" data-icon="chevron-down"></i></button>
+    <div class="spacer"></div>
+    <button class="plain icon" id="help" title="Guide and keyboard shortcuts" aria-label="Guide and keyboard shortcuts"><i data-icon="circle-help"></i></button>
+    <button id="import" aria-label="Import recording"><i data-icon="upload"></i>Import<span class="desktop">&nbsp;recording</span></button>
+    <div class="anchor">
+      <button class="primary" id="export" aria-expanded="false" aria-controls="exports" disabled><i data-icon="download"></i>Export<i data-icon="chevron-down" class="tiny"></i></button>
+      <div class="menu" id="exports" hidden>
+        <button id="openGP"><i data-icon="external-link"></i>Open in Guitar Pro 8</button>
+        <a id="gp" download><i data-icon="file-music"></i>Guitar Pro score <small>.gp</small></a>
+        <a id="bundle" download hidden><i data-icon="folder"></i>All scores and chords <small>.zip</small></a>
+        <a id="partScore" download hidden></a>
+        <a id="partStem" download hidden></a>
+        <a id="timings" download hidden><i data-icon="list-music"></i>Note timings <small>.csv</small></a>
+        <a id="chart" download hidden><i data-icon="list-music"></i>Chord changes <small>.csv</small></a>
+        <a id="gp5" download><i data-icon="music-2"></i>Legacy score <small>.gp5</small></a>
+        <a id="film" download><i data-icon="film"></i>Practice video <small>.mp4</small></a>
+      </div>
+    </div>
+  </div></header>
+  <main class="wrap" id="studio" data-enter>
+    <section class="titlebar">
+      <div class="name"><h1 id="title">Transcription studio</h1><span id="demo" hidden>Demo</span>
+        <button id="review" hidden title="Review fingering" aria-label="Review fingering"><i data-icon="circle-alert"></i>Review fingering</button><button class="icon plain" id="details" aria-label="Transcription details" title="Transcription details"><i class="small" data-icon="info"></i></button>
+      </div>
+      <div class="meta">
+        <span><i data-icon="guitar"></i><span id="tuning"></span></span>
+        <span><i data-icon="grip-vertical"></i><span id="capo"></span></span>
+        <span><i data-icon="metronome"></i><span id="tempo"></span></span>
+        <span><i data-icon="music-2"></i><span id="meter"></span></span>
+      </div>
+    </section>
+    <section class="views" aria-label="Synchronized video and fretboard">
+      <div class="movie" id="movie">
+        <video playsinline preload="metadata" id="video" aria-label="Original performance"></video>
+        <div class="source" id="sourceLabel"><i data-icon="video"></i>Source video</div>
+        <audio hidden id="stem" preload="metadata"></audio>
+        <button class="icon floating" id="videoFull" title="Full screen" aria-label="Full screen video"><i data-icon="maximize"></i></button>
+      </div>
+      <div class="panel board">
+        <div class="row">
+          <h2 id="boardName">Fretboard</h2>
+          <button hidden id="bendLive" title="Browse bends"></button>
+          <div class="spacer"></div><div id="pitches" aria-label="Sounding notes"></div>
+          <div class="switch">
+            <button id="frets" aria-pressed="true">Frets</button><button id="notes" aria-pressed="false">Notes</button>
+          </div>
+        </div>
+        <div id="neck" role="img" aria-label="Current fretting positions"></div>
+        <div class="playing">
+          <button id="chartView" class="plain" aria-label="View chord progression" title="View all chord changes"><i data-icon="list-music"></i>Chords</button>
+          <div id="progression"></div>
+        </div>
+      </div>
+    </section>
+    <section class="player" aria-label="Playback">
+      <div class="transport">
+        <button class="plain icon" id="prev" title="Previous bar" aria-label="Previous bar"><i data-icon="skip-back"></i></button>
+        <button id="play" title="Play (space)" aria-label="Play"><i data-icon="play"></i></button>
+        <button class="plain icon" id="next" title="Next bar" aria-label="Next bar"><i data-icon="skip-forward"></i></button>
+      </div>
+      <div class="scrub">
+        <span class="time" id="current">00:00</span>
+        <div id="wave">
+          <canvas id="waveform" aria-hidden="true"></canvas>
+          <input aria-label="Seek through video" type="range" min="0" step="0.001" id="seek">
+        </div>
+        <span class="time muted" id="length">00:00</span>
+      </div>
+      <div class="controls">
+        <button id="loop" class="plain icon" title="Loop current bar" aria-label="Loop current bar" aria-pressed="false"><i data-icon="repeat"></i></button>
+        <label class="speed">
+          <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select><i data-icon="chevron-down" class="tiny"></i>
+        </label>
+        <div class="divider"></div>
+        <button id="mute" class="icon plain" title="Mute" aria-label="Mute"><i data-icon="volume-2"></i></button>
+        <input aria-label="Volume" id="volume" type="range" min="0" max="1" step=".01" value="1">
+      </div>
+    </section>
+    <section class="panel notation" id="notation">
+      <div class="row">
+        <h2 id="singleTitle">Tablature</h2>
+        <div id="parts" role="group" aria-label="Select instrument" hidden></div>
+        <button class="plain" id="solo" title="Listen to this instrument" aria-pressed="false" hidden><i data-icon="volume-2"></i>Solo</button><span id="bar"></span>
+        <div class="spacer"></div>
+        <button class="plain" id="marks" aria-label="Guitar techniques" title="Guitar techniques"><i data-icon="guitar"></i><span>Techniques</span></button>
+        <button id="edit" class="plain" aria-pressed="false" title="Edit tablature" aria-label="Edit tablature"><i data-icon="pencil-line"></i><span>Edit tab</span></button>
+        <div class="switch" id="pianoView" role="group" aria-label="Piano notation" hidden>
+          <button id="showSheet" aria-pressed="false" title="Read the piano grand staff">Sheet</button>
+          <button id="showRoll" aria-pressed="false" title="View the piano roll">Roll</button>
+        </div>
+        <div class="divider"></div>
+        <div class="zoom" id="scoreZoom">
+          <button class="icon plain" id="out" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button>
+          <span id="zoom">100%</span>
+          <button class="icon plain" id="in" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button>
+        </div>
+        <div class="divider"></div>
+        <button id="expand" class="icon plain" aria-label="Expand score" title="Expand score"><i data-icon="expand"></i></button>
+      </div>
+      <div id="staff" aria-label="Guitar tab, select a position to seek"></div>
+      <div id="editTools" hidden>
+        <span id="editMsg">Select a fret number to edit it.</span>
+        <button id="position" title="Adjust the neck position across a phrase">Neck position</button>
+        <button id="undo" class="plain"><i data-icon="undo-2"></i>Undo</button>
+        <button class="primary" id="save">Save a copy</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <div class="row"><h2 id="heading"></h2><button class="icon plain" id="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <div id="body"></div>
+  </dialog>
+  <input id="choose" type="file" hidden accept="video/*,audio/*,.wav,.flac,.opus,.ogg,.aif,.aiff,.m4a,.mp3,.aac,.mkv,.webm,.mov,.m4v,.mp4,.avi,.mts,.m2ts">
+  <div id="drop" hidden><i data-icon="upload"></i>Drop a recording to import</div>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>

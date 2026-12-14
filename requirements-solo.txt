@@ -1,0 +1,9 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+numpy==2.5.0
+scipy==1.17.1
+onnxruntime==1.25.1
+opencv-python-headless==4.13.0.92
+pillow==13.0.0
+PyGuitarPro==0.11
