@@ -7,6 +7,7 @@
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Fretveil.zip"><b>下载 Fretveil</b></a> ·
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.gp">示例总谱</a> ·
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.mp4">24 秒练习视频</a>
+  &nbsp; <a href="https://ifdian.net/a/heykloping"><img src="media/support/afdian.svg" align="center" width="132" alt="在爱发电支持 Fretveil"></a>
 </p>
 
 **Fretveil 是一款在本机运行的自动扒谱和跟练工具。** 拖入音频、视频，或粘贴 YouTube、B 站链接，就能把吉他独奏扒成六线谱，也能从乐队现场中分出吉他、贝斯、鼓和键盘，生成各声部的乐谱和整首歌的和弦进行。
@@ -119,3 +120,24 @@ MIDI 试听使用 [SpessaSynth Core](https://github.com/spessasus/spessasynth_co
 MIDI 读写使用 [Mido](https://github.com/mido/mido)，总谱排版使用 [alphaTab](https://github.com/CoderLine/alphaTab) 和 [SVG-to-PDFKit](https://github.com/alafr/SVG-to-PDFKit)。音符识别使用 [Basic Pitch](models/BASIC-PITCH.md)，分轨使用 [Demucs](models/demucs/README.md)，简谱排版使用 [PDFKit](https://github.com/foliojs/pdfkit)，Guitar Pro 导出使用 [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) 和 [alphaTab](https://github.com/CoderLine/alphaTab)。现场演示和推弦截图经过人工校对。分轨演示和下载样例使用原创器乐录音。
 
 </details>
+
+<h2 align="center">支持 Fretveil</h2>
+
+<div align="center">
+  <p>用 Fretveil 扒出了喜欢的歌？欢迎在<a href="https://ifdian.net/a/heykloping"><b>爱发电</b></a>请我喝杯咖啡。<br>
+  你的支持能帮我测试新的分轨和扒谱方法。</p>
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="星际汽水罐"><br><b>快乐水</b></a><br>¥5 / 月
+      </td>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="蒸汽化作代码的咖啡杯"><br><b>咖啡</b></a><br>¥18 / 月
+      </td>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="飞向星空的火箭"><br><b>好奇心</b></a><br>¥50 / 月
+      </td>
+    </tr>
+  </table>
+  <p>赞助完全自愿。只想支持一次，选 1 个月即可。也可以<a href="https://ifdian.net/a/heykloping/plan">自选金额 ↗</a></p>
+</div>

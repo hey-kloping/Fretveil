@@ -7,6 +7,7 @@
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Fretveil.zip"><b>Download Fretveil</b></a> ·
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.gp">Sample score</a> ·
   <a href="https://github.com/hey-kloping/Fretveil/releases/latest/download/Band-Example.mp4">24-second practice video</a>
+  &nbsp; <a href="https://ifdian.net/a/heykloping"><img src="media/support/afdian.svg" align="center" width="132" alt="Support Fretveil on Afdian"></a>
 </p>
 
 **Fretveil transcribes music on your computer and helps you practice it.** Drop in audio or video, or paste a YouTube or Bilibili link. Get tab for a guitar solo, or separate a live band recording into guitar, bass, drums and keys with a score for each part and a chord chart for the song.
@@ -119,3 +120,24 @@ MIDI playback uses [SpessaSynth Core](https://github.com/spessasus/spessasynth_c
 MIDI interchange uses [Mido](https://github.com/mido/mido). The PDF renderer uses [alphaTab](https://github.com/CoderLine/alphaTab) and [SVG-to-PDFKit](https://github.com/alafr/SVG-to-PDFKit). Fretveil uses [Basic Pitch](models/BASIC-PITCH.md) for note detection, [Demucs](models/demucs/README.md) for separation, [PDFKit](https://github.com/foliojs/pdfkit) for numbered scores, and [PyGuitarPro](https://github.com/Perlence/PyGuitarPro) and [alphaTab](https://github.com/CoderLine/alphaTab) for Guitar Pro export. The live demo and bend list show a manually reviewed score. The five-part demo and sample downloads use an original instrumental recording.
 
 </details>
+
+<h2 align="center">Support Fretveil</h2>
+
+<div align="center">
+  <p>Learned a favorite riff with Fretveil? You can buy me a coffee on <a href="https://ifdian.net/a/heykloping"><b>Afdian</b></a>.<br>
+  Your support helps me test new ways to separate instruments and transcribe music.</p>
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="A soda can in orbit"><br><b>Soda</b></a><br>¥5/mo
+      </td>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="Code rising from a coffee cup"><br><b>Coffee</b></a><br>¥18/mo
+      </td>
+      <td align="center" width="33%">
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="A rocket heading for the stars"><br><b>Curiosity</b></a><br>¥50/mo
+      </td>
+    </tr>
+  </table>
+  <p>Sponsorship is optional. All amounts are in CNY.<br>Choose one month to give once, or <a href="https://ifdian.net/a/heykloping/plan">pick your own amount ↗</a></p>
+</div>
