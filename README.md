@@ -129,13 +129,13 @@ MIDI 读写使用 [Mido](https://github.com/mido/mido)，总谱排版使用 [alp
   <table>
     <tr>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="星际汽水罐"><br><b>快乐水</b></a><br>¥5 / 月
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="印着黄色闪电的蓝色像素汽水罐"><br><b>快乐水</b></a><br>¥5 / 月
       </td>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="蒸汽化作代码的咖啡杯"><br><b>咖啡</b></a><br>¥18 / 月
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="带代码符号和爱心拉花的像素咖啡杯"><br><b>咖啡</b></a><br>¥18 / 月
       </td>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="飞向星空的火箭"><br><b>好奇心</b></a><br>¥50 / 月
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="飞向星空的粉白像素火箭"><br><b>好奇心</b></a><br>¥50 / 月
       </td>
     </tr>
   </table>

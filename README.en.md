@@ -129,13 +129,13 @@ MIDI interchange uses [Mido](https://github.com/mido/mido). The PDF renderer use
   <table>
     <tr>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="A soda can in orbit"><br><b>Soda</b></a><br>¥5/mo
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/soda.webp" width="172" alt="Pixel art of a blue soda can with a yellow lightning bolt"><br><b>Soda</b></a><br>¥5/mo
       </td>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="Code rising from a coffee cup"><br><b>Coffee</b></a><br>¥18/mo
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/coffee.webp" width="172" alt="Pixel art of a coffee mug with a code symbol and heart latte art"><br><b>Coffee</b></a><br>¥18/mo
       </td>
       <td align="center" width="33%">
-        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="A rocket heading for the stars"><br><b>Curiosity</b></a><br>¥50/mo
+        <a href="https://ifdian.net/a/heykloping/plan"><img src="media/support/rocket.webp" width="172" alt="Pixel art of a pink and white rocket flying through the stars"><br><b>Curiosity</b></a><br>¥50/mo
       </td>
     </tr>
   </table>

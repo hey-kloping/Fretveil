@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="132" height="24" viewBox="0 0 132 24">
   <title>爱发电 · Afdian</title>
-  <rect x=".5" y=".5" width="131" height="23" rx="11.5" fill="#081a29" stroke="#365165"/>
-  <path fill="#ffb75f" d="M16 19 9.9 13.1C5.8 9 11.7 3.2 16 7.7 20.3 3.2 26.2 9 22.1 13.1Z"/>
-  <path d="M17.6 7.8 13 12.7h3l-1.6 3.6 4.6-5h-3Z" fill="#081a29"/>
-  <g font-family="system-ui, sans-serif" font-weight="600" font-size="12">
-    <text x="29" y="16.2" fill="#fff5e7">爱发电</text>
-    <text x="74" y="16.2" fill="#fff5e7">Afdian</text>
+  <g shape-rendering="crispEdges">
+    <path fill="#8752ff" d="M4 0h124v2h2v2h2v16h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2Z"/>
+    <path fill="#21095b" d="M4 2h124v2h2v16h-2v2H4v-2H2V4h2Z"/>
+    <path fill="#ff329a" d="M10 6h4v2h2V6h4v2h2v6h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2H8V8h2Z"/>
+    <path fill="#ff89d2" d="M10 6h4v2h-4v4H8V8h2Zm6 0h4v2h-4Z"/>
+    <path fill="#fff" d="M10 8h2v2h-2Z"/>
+    <path fill="#ffcaff" d="M69 7h1v10h-1Z"/>
+    <path fill="#36edff" d="M116 8h8v8h-2v-4h-2v-2h-4Zm2 4h2v2h-2Zm-2 2h2v2h-2Z"/>
   </g>
-  <path d="M69.5 7v10" stroke="#496378"/>
-  <path d="M116 15l6-6m-5 0h5v5" fill="none" stroke="#8ed6e9" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="system-ui, sans-serif" font-weight="600" font-size="12">
+    <text x="28" y="16.2" fill="#fff">爱发电</text>
+    <text x="75" y="16.2" fill="#fff">Afdian</text>
+  </g>
 </svg>
