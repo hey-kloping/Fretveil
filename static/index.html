@@ -26,12 +26,18 @@
       <button class="primary" id="export" aria-expanded="false" aria-controls="exports" disabled><i data-icon="download"></i>Export<i data-icon="chevron-down" class="tiny"></i></button>
       <div class="menu" id="exports" hidden>
         <button id="openGP"><i data-icon="external-link"></i>Open in Guitar Pro 8</button>
+        <div class="exportGroup">
+          <strong>MusicXML · Sibelius</strong>
+          <a id="scoreXml" title="Open in Sibelius with File → Open" download><i data-icon="file-music"></i>Full score <small>.musicxml</small></a>
+          <a id="partXml" download hidden></a>
+          <a id="xmlZip" download hidden><i data-icon="folder"></i>Full score + all parts <small>.zip</small></a>
+        </div>
         <a id="gp" download><i data-icon="file-music"></i>Guitar Pro score <small>.gp</small></a>
         <a id="scoreMidi" download><i data-icon="music-2"></i>Full MIDI <small>.mid</small></a>
         <a id="scorePdf" download><i data-icon="file-music"></i>Score PDF <small>.pdf</small></a>
         <a id="partMidi" download hidden></a>
         <a id="partPdf" download hidden></a>
-        <a id="bundle" download hidden><i data-icon="folder"></i>All scores and chords <small>.zip</small></a>
+        <a id="bundle" download hidden><i data-icon="folder"></i>GP scores and chords <small>.zip</small></a>
         <a id="partScore" download hidden></a>
         <a id="partStem" download hidden></a>
         <a id="timings" download hidden><i data-icon="list-music"></i>Note timings <small>.csv</small></a>

@@ -1,5 +1,6 @@
 // The writable staff and roll share bar coordinates and stable note IDs.
 // The print renderer uses the full GP engraving, including rests and ties.
+import {drumBars,drumStaff,height as drumHeight} from './drum-score.mjs'
 import {label,limits} from './sequence.mjs'
 import {measures,system,paintDigit} from './jianpu.mjs'
 const sharp=m=>[1,3,6,8,10].includes(m%12)
@@ -14,13 +15,14 @@ export function page(seq,record,start,bars,width,format,key){
   const p=seq.part, end=Math.min(start+seq.bar*bars,seq.bar*seq.bars)
   const notes=p.notes.filter(n=>n.tick<end&&n.tick+n.ticks>start)
   const [lo,hi]=limits(p), drum=p.kind==='drums'
-  const left=drum?96:64, unit=Math.max(70,(width-left-6)/((end-start)/480))
+  const smallest=drum?notes.reduce((d,n,i)=>Math.min(d,n.tick>notes[i-1]?.tick?n.tick-notes[i-1].tick:d),120):120
+  const left=drum?96:64, unit=Math.max(drum?Math.min(320,480*20/smallest):70,(width-left-6)/((end-start)/480))
   const size=Math.round(left+unit*(end-start)/480+5)
   const x=t=>left+(t-start)*unit/480, tick=x=>(x-left)*480/unit+start
   const row=drum?27:21, top=m=>(hi-m)*row, height=(hi-lo+1)*row
   const fret=p.tuning.length, tab=format==='Tab', numbers=format==='简谱'
   const sheet=(!drum && !tab && !numbers), grand=sheet&&p.kind==='keys'
-  const h=tab?fret*21+25:grand?206:drum?105:130
+  const h=tab?fret*21+25:grand?206:drum?drumHeight:130
   let grid='', roll='', ruler='', score=''
   for(let m=hi;m>=lo;m--){
     const y=top(m)
@@ -35,14 +37,18 @@ export function page(seq,record,start,bars,width,format,key){
     grid+=line(a,0,a,height,bar?'#53555a':beat?'#373a3f':'#292c30')
     ruler+=line(a,beat?26:31,a,35,beat?'#898d93':'#4a4c51')
     if(bar&&t!==end)ruler+=text(a+5,14,Math.floor(t/seq.bar)+1,'#f0f1f1',13,'start')
-    if(bar)score+=line(a,tab?22:24,a,h-22,'#505256')
+    if(bar&&!drum)score+=line(a,tab?22:24,a,h-22,'#505256')
   }
-  ruler+=text(left/2,16,seq.meter+'/4','#aeb2b9')
+  const signature=record.midiMeter||[seq.meter,4]
+  ruler+=text(left/2,16,signature.join('/'),'#aeb2b9')
   for(const c of record.chords||[]){
     if(c.tick>=start&&c.tick<end)ruler+=text(x(c.tick)+(c.tick%seq.bar?4:30),14,cut(c.name,12),'#edbb90',12,'start')
   }
   const centers=grand?[55,151]:[h/2]
-  if(tab){
+  if(drum){
+    const bars=drumBars(notes,seq.meter,(end-start)/seq.bar,start,signature,start)
+    score=drumStaff({bars,notes,x,start,span:seq.bar,signature,final:end===seq.bars*seq.bar})
+  }else if(tab){
     for(let i=0;i<fret;i++){
       score+=text(left-23,22+21*i,label(p,p.tuning[i]+p.capo),'#a8aeb7',11)
       score+=line(left,22+21*i,x(end),22+21*i)
@@ -50,7 +56,7 @@ export function page(seq,record,start,bars,width,format,key){
   }else if(!numbers){
     for(const [i,y] of centers.entries()){
       for(let j=-2;j<=2;j++)score+=line(left-53,y+10*j,x(end),y+10*j)
-      score+=music(left-48,y+(drum?0:i||p.kind==='bass'?-10:10),drum?0xe069:i||p.kind==='bass'?0xe062:0xe050,40)
+      score+=music(left-48,y+(i||p.kind==='bass'?-10:10),i||p.kind==='bass'?0xe062:0xe050,40)
     }
   }
   const boxes=[]
@@ -72,6 +78,7 @@ export function page(seq,record,start,bars,width,format,key){
       <rect x="${a}" y="${y}" width="${w}" height="${row-2}" rx="3" fill="currentColor" fill-opacity="${.56+n.velocity/310}"/>
       ${word}<rect class="edEdge" x="${a+w-Math.min(w*.38,9)}" y="${y}" width="${Math.min(w*.38,9)}" height="${row-2}" fill="transparent"/>
       ${w>16?line(a+w-4,y+5,a+w-4,y+row-7,'#10262b77',1.5):''}</g>`
+    if(drum)continue
     const xx=a+9
     if(tab){
       const yy=22+(n.string-1)*21
@@ -82,19 +89,17 @@ export function page(seq,record,start,bars,width,format,key){
       const hand=grand?(n.hand??Number(n.midi<60)):0
       const clef=hand||p.kind==='bass'
       const m=n.midi+(['guitar','bass'].includes(p.kind)?12:0)
-      const dy=drum?({36:3,38:-1,42:-5,46:-5,49:-6,45:2,47:0,50:-3}[m]??1):
-        (clef?29:41)-(Math.floor(m/12)*7+[0,0,1,1,2,3,3,4,4,5,5,6][m%12])
+      const dy=(clef?29:41)-(Math.floor(m/12)*7+[0,0,1,1,2,3,3,4,4,5,5,6][m%12])
       const center=centers[hand],yy=center+5*dy
       let mark=''
       for(let i=6;i<=Math.abs(dy);i+=2)mark+=line(xx-9,center+Math.sign(dy)*i*5,xx+9,center+Math.sign(dy)*i*5,'#a6aaaf')
-      if(!drum&&sharp(m))mark+=music(xx-17,yy,0xe262,30)
+      if(sharp(m))mark+=music(xx-17,yy,0xe262,30)
       const group=stacks.get(n.tick+'-'+hand)
       const bottom=group[0].midi, top=group.at(-1).midi
-      const down=drum?false:dy+(n.midi-(bottom+top)/2)*7/12<0
-      const outside=drum?true:down?n.midi===bottom:n.midi===top
+      const down=dy+(n.midi-(bottom+top)/2)*7/12<0
+      const outside=down?n.midi===bottom:n.midi===top
       const stem=down?xx-5:xx+5, tip=yy+(down?29:-29)
-      const cross=drum&&[42,44,46,49,51].includes(n.midi)
-      mark+=music(xx-5,yy,cross?0xe0a9:n.ticks>=1920?0xe0a2:n.ticks>=960?0xe0a3:0xe0a4,36)
+      mark+=music(xx-5,yy,n.ticks>=1920?0xe0a2:n.ticks>=960?0xe0a3:0xe0a4,36)
       if(n.ticks<1920){
         mark+=line(stem,yy,stem,tip,'currentColor',1.3)
         if(outside&&n.ticks<480)mark+=music(stem-(down?.6:0),tip,(n.ticks<=120?0xe242:0xe240)+Number(down),33)
@@ -123,5 +128,5 @@ export function page(seq,record,start,bars,width,format,key){
     }
     paper=svg(row.width,row.height,html)
   }else paper=svg(size,h,score)
-  return {size,start,end,left,boxes,top,row,hi,x,tick,unit,roll:svg(size,height,grid+roll),paper,ruler:svg(size,36,ruler)}
+  return {size,start,end,left,paperHeight:h,boxes,top,row,hi,x,tick,unit,roll:svg(size,height,grid+roll),paper,ruler:svg(size,36,ruler)}
 }

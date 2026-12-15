@@ -12,6 +12,7 @@ from scipy.io import wavfile
 
 from .media import probe
 from .midi import midi_bytes, parse_midi, synthesize
+from .musicxml import musicxml_bytes
 from .pipeline import analyze
 from .server import DEMO, app, render_jianpu
 
@@ -54,6 +55,8 @@ def check(solo):
         with ZipFile(folder / 'score.gp') as gp:
             if not ET.fromstring(gp.read('Content/score.gpif')).findall('Tracks/Track'):
                 raise ValueError('No GP tracks')
+        if not ET.fromstring(musicxml_bytes(song)).findall('part/measure/note/pitch'):
+            raise ValueError('Missing MusicXML notes')
         if not render_jianpu(song, 0).startswith(b'%PDF-'):
             raise ValueError('Missing numbered notation export')
         score_midi = Path(tmp) / 'roundtrip.mid'
@@ -74,7 +77,7 @@ def check(solo):
                 raise ValueError(f'Empty {name}')
         if not DEMO.exists():
             folder.rename(DEMO)
-    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV, Jianpu PDF, MIDI")
+    print(f"Fretveil OK ({'solo' if solo else 'band + solo'}) | {len(song['notes'])} notes | GP, GP5, MP4, CSV, Jianpu PDF, MIDI, MusicXML")
 
 
 if __name__ == '__main__':

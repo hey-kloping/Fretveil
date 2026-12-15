@@ -170,7 +170,7 @@ function selectPart(id) {
   const vocal=song.kind==='vocal'
   $('studio').classList.toggle('vocal',vocal)
   $('solo').innerHTML=icon('volume-2')+(vocal?'Solo guide':'Solo')
-  $('tuning').parentElement.hidden=$('capo').parentElement.hidden=record.mode==='duet' && !fretted
+  $('tuning').parentElement.hidden=$('capo').parentElement.hidden=!fretted
   $('capo').textContent=song.capo?'Capo '+song.capo:'No capo'
   if(record.secondVideo || record.videos?.guitar3){
     const videos=record.videos||{guitar1:'practice.mp4',guitar2:'practice2.mp4'}
@@ -187,6 +187,7 @@ function selectPart(id) {
     $('film').title='The first download renders the video and may take several minutes.'
     $('film').onclick=()=>notify('Preparing your practice video. Long recordings may take several minutes.')
   }else{$('film').title='';$('film').onclick=null}
+  $('partXml').hidden=$('xmlZip').hidden=!part
   $('partMidi').hidden=$('partPdf').hidden=$('partScore').hidden=$('partStem').hidden=$('bundle').hidden=!part
   if(part){
     $('parts').style.setProperty('--part-count',record.tracks.length)
@@ -200,6 +201,10 @@ function selectPart(id) {
       $(key).href=base+'score/'+id+'.'+ext+'?save=true'
       $(key).innerHTML=icon(ext==='mid'?'music-2':'file-music')+escapeText(part.name)+' · '+(ext==='mid'?'MIDI':'PDF')+' <small>.'+ext+'</small>'
     }
+    $('partXml').href=base+'score/'+id+'.musicxml?save=true'
+    $('partXml').innerHTML=icon('file-music')+'<span>'+escapeText(part.name)+'</span><small>.musicxml</small>'
+    $('partXml').title=part.name+' · Open this part in Sibelius'
+    if(part.kind==='drums')$('partPdf').innerHTML=icon('file-music')+'Drum sheet <small>.pdf</small>'
     $('partScore').href=base+id+'.gp?save=true'
     $('partScore').innerHTML=icon('file-music')+escapeText(part.name)+' part <small>.gp</small>'
     $('partStem').href=base+id+'.wav?save=true'
@@ -326,14 +331,15 @@ bind('notes',()=>displayFrets(false))
 bind('out',()=>zoom(-25))
 bind('in',()=>zoom(25))
 function changeNotation(numbers,sheet=false){
-  if(!score || score.isDrums)return
-  if(score.numbered===numbers && (numbers || !score.pianoPages || score.grandStaff===sheet))return
+  if(!score || (score.isDrums && numbers))return
+  if(score.numbered===numbers && (numbers || !score.staffPages || score.readingStaff===sheet))return
   confirmLeave(()=>{
     setEditing(false)
-    numberView=score.numbered=numbers
+    score.numbered=numbers
+    if(!score.isDrums)numberView=numbers
     if(!numbers)score.reading=sheet
     score.key=notationKey()
-    localStorage.setItem('numbers:'+project,numbers?'1':'0')
+    if(!score.isDrums)localStorage.setItem('numbers:'+project,numbers?'1':'0')
     score.invalidate()
     $('staff').scrollLeft=0
     draw()
@@ -365,7 +371,7 @@ bind('videoFull',()=>{
 bind('expand',()=>{
   const expanded=$('notation').classList.toggle('expanded')
   control('expand',expanded?'Collapse score':'Expand score',expanded?'minimize':'expand')
-  if(score?.grandStaff || score?.numbered){score.invalidate();draw()}
+  if(score?.readingStaff || score?.numbered){score.invalidate();draw()}
   $(expanded?'notation':'studio').scrollIntoView({block:expanded?'center':'end',behavior:'smooth'})
 })
 $('rate').onchange=playbackSpeed
@@ -469,12 +475,14 @@ async function load(id,initial=false,link=null){
   $('tuning').textContent=song.tuningName||'Standard'
   $('capo').textContent=song.capo?'Capo '+song.capo:'No capo'
   $('tempo').textContent=song.bpm+' BPM'
-  $('meter').textContent=song.meter+'/4'
+  $('meter').textContent=(song.midiMeter||[song.meter,4]).join('/')
   $('length').textContent=timecode(song.duration)
   $('seek').max=song.duration
   $('editorOpen').disabled=false
   $('editorOpen').classList.toggle('hasDraft',!!projects.projects.find(p=>p.id===id)?.draft)
   $('studio').classList.toggle('midi',!!song.midiSource)
+  $('scoreXml').href='/api/projects/'+id+'/score/all.musicxml?save=true'
+  $('xmlZip').href='/api/projects/'+id+'/score/musicxml.zip?save=true'
   $('scoreMidi').href='/api/projects/'+id+'/score/all.mid?save=true'
   $('scorePdf').href='/api/projects/'+id+'/score/all.pdf?save=true'
   $('openGP').hidden=!projects.mac
@@ -564,7 +572,9 @@ function deleteProject(key){
   })
 }
 bind('help',()=>popup('Using Fretveil',`<p>Drop a local recording or paste a public YouTube or Bilibili link. Choose a band lineup or Solo guitar. Clear neck views help with fingering for one guitarist. Processing runs on this computer.</p><h3>Playing with the band</h3><p>Pick an instrument above the score and press Solo to hear it alone. Select Chords to browse the progression. Export saves the selected part, its audio, or the full arrangement.</p>
-  <h3>Score editor</h3><p>Import MIDI or open any part. Select notes on the staff, tab or numbered score. Drag blocks to move them and their right edges to resize. Play Original, Score or Solo. Drafts stay on this computer. Save a version before exporting PDF, MIDI or Guitar Pro.</p>
+  <h3>Score editor</h3><p>Import MIDI or open any part. Select notes on the staff, tab or numbered score. Drag blocks to move them and their right edges to resize. Play Original, Score or Solo. Drafts stay on this computer. Save a version before exporting MusicXML, PDF, MIDI or Guitar Pro.</p>
+  <h3>Drums and Sibelius</h3><p>On Drums, switch between 鼓谱 and Grid. Stems point up for hands and down for feet. An X marks a cymbal, a circled X an open hi-hat. Choose Export → Drum sheet for a printable part.</p>
+  <p>Export → MusicXML · Sibelius saves the full score, the selected part, or a ZIP with both the score and all parts. Unzip first, then choose File → Open in Sibelius. Chord labels are text. Guitar Pro retains the detailed guitar techniques.</p>
   <h3>Checking a take</h3><p>Click a number to jump to that note. Use Edit tab to change a fret, technique or hold length, then save a copy. Export opens the score in Guitar Pro 8 or saves a synchronized MP4.</p>
   <h3>Positions and holds</h3><p>The Beats column shows the written length of each sounding string. Select a guitar before exporting its practice video. Edit tab → Neck position adjusts fingering for a range of bars. Export → Note timings includes the release time and written length of every note.</p>
   <h3>Two guitars</h3><p>Use the info button beside the title to mark picking hands or fret positions. Hollow markers indicate an inferred player. A filled marker means a visual cue favored this player, with no guarantee of the precise string.</p>

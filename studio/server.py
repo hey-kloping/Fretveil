@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import links, editor, midi, soundfont
+from . import links, editor, midi, soundfont, musicxml
 from .media import MAX_BYTES, SUFFIXES
 from .pipeline import ROOT, TUNINGS, analyze, remake
 from .separate import band_available
@@ -384,6 +384,29 @@ def save_version(key: str, data: editor.Revision):
     return submit(folder, lambda report: editor.save_version(source,folder,data,report))
 
 
+@app.get('/api/projects/{key}/score/{part}.musicxml')
+def xml_file(key: str, part: str):
+    song = read(project(key))
+    if part != 'all' and not any(t['id'] == part for t in song.get('tracks', [])):
+        raise HTTPException(404, 'No such part.')
+    try:
+        data = musicxml.musicxml_bytes(song, part)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise HTTPException(500, 'Could not prepare the MusicXML score. Check the notation and Node.js installation.') from exc
+    label = next((p['name'] for p in song.get('tracks', []) if p['id'] == part), part)
+    return attachment(song, label, 'musicxml', 'application/vnd.recordare.musicxml+xml', data)
+
+
+@app.get('/api/projects/{key}/score/musicxml.zip')
+def xml_bundle(key: str):
+    song = read(project(key))
+    try:
+        data = musicxml.musicxml_bundle(song)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        raise HTTPException(500, 'Could not prepare the MusicXML parts.') from exc
+    return attachment(song, 'MusicXML', 'zip', 'application/zip', data)
+
+
 @app.get('/api/projects/{key}/score/{part}.mid')
 def midi_file(key: str, part: str):
     song=read(project(key))
@@ -396,7 +419,8 @@ def midi_file(key: str, part: str):
 
 def attachment(song, part, ext, mime, data):
     title=re.sub(r'[/\\:*?"<>|]', '-',song['title'])
-    name=title+('' if part=='all' else ' - '+part)+'.'+ext
+    label=re.sub(r'[/\\:*?"<>|]', '-',part)
+    name=title+('' if part=='all' else ' - '+label)+'.'+ext
     return Response(data,media_type=mime,headers={
         'Content-Disposition': "attachment; filename*=UTF-8''"+quote(name,safe=''),
         'Cache-Control':'no-store'})
@@ -408,6 +432,14 @@ def pdf_file(key: str, part: str):
     song=read(folder)
     if part!='all' and not any(p['id']==part for p in song.get('tracks',[])):
         raise HTTPException(404,'No such part.')
+    tracks = song.get('tracks', [])
+    selected = tracks if part == 'all' else [p for p in tracks if p['id'] == part]
+    if len(selected) == 1 and selected[0]['kind'] == 'drums':
+        try:
+            data = musicxml.drum_score(song, selected[0])
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise HTTPException(500, 'Could not typeset the drum score. Check the PDF dependencies.') from exc
+        return attachment(song, selected[0]['name'], 'pdf', 'application/pdf', data)
     gp=folder/(part+'.gp' if part!='all' else 'score.gp')
     if not gp.exists() and part=='all':
         gp=folder/'score.gp5'

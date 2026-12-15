@@ -594,3 +594,11 @@ dialog:has(#setup){width:min(506px,94vw)}
   .notation #parts button{font-size:11px;padding:0 2px}
   #jianpuTools{gap:6px}
 }
+#exports{width:min(304px,94vw)}
+.exportGroup{margin:4px 0 7px;padding-bottom:6px;border-bottom:1px solid #414348}
+.exportGroup strong{display:block;padding:6px 12px 4px;font-size:12px;color:#80deca;letter-spacing:.04em}
+.exportGroup a{height:38px}
+.exportGroup span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
+.exportGroup .ic{flex:none}
+.edGlyph.drumHit text{pointer-events:none}
+#staff .drumHit.picked{color:var(--accent)}

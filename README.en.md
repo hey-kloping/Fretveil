@@ -12,7 +12,7 @@
 
 **Fretveil transcribes music on your computer and helps you practice it.** Drop in audio or video, or paste a YouTube or Bilibili link. Get tab for a guitar solo, or separate a live band recording into guitar, bass, drums and keys with a score for each part and a chord chart for the song.
 
-Follow the recording, fretboard and score in sync, or open a **MIDI** file directly. Edit notes by ear and export **Guitar Pro 8, MIDI, full scores, parts and Jianpu PDFs**. Recording projects also produce a **1080p practice video**.
+Follow the recording, fretboard and score in sync, or open a **MIDI** file directly. Edit notes by ear and export **Guitar Pro 8, MusicXML, MIDI, full scores, parts and Jianpu PDFs**. Recording projects also produce a **1080p practice video**.
 
 ![A live guitar solo at half speed with synchronized fret positions, bends, releases and vibrato](media/live-bends.gif)
 
@@ -63,6 +63,7 @@ The installer prints `Fretveil OK` after the self-test. Open the local address p
     <td colspan="2" valign="top">
       <strong>Hear the second guitar</strong>
       <p>Turn on <b>Solo</b> and switch parts without losing your place. Hear how the two guitars fit together, then listen to the bass, drums or keys.</p>
+      <p>Switch between <b>鼓谱</b> (drum notation) and <b>Grid</b>. Stems point up for hands and down for feet. <b>Export → Drum sheet</b> saves a five-line drum part with a key as a PDF.</p>
       <img src="media/solo-the-band.gif" width="100%" alt="Switching between five parts reveals guitar and bass tab, drum hits and a piano roll">
     </td>
   </tr>
@@ -105,6 +106,7 @@ Treat the score as an **editable first draft**. Check these details against the 
 
 - **Separation**　Guitars that overlap in the stereo mix can bleed into each other or share a single part. The public version transcribes instruments only. The vocal and harmony parts in the opening GIF were prepared separately for the demo.
 - **Fingering and rhythm**　When the neck is out of view, Fretveil infers positions from audio. String choices, bend intervals and note lengths in dense chords may need edits.
+- **Sibelius**　Choose **Export → MusicXML · Sibelius** for the full score, one part or a ZIP. Unzip and open the `.musicxml` file with **File → Open**. Import has been tested in other readers only. Chords are text labels. Keep the Guitar Pro file for detailed fingerings and bends.
 - **MIDI**　Type 0 and 1 files up to 4 MB, 16 parts and 20 minutes, with a single meter. Notes use 480 ticks per quarter. Printed rhythms may be simplified. Synthesized playback helps check notes. Timbre, pedals and some controller effects may differ from the source session.
 - **Inputs and platforms**　Files can be up to 4 GB. Analyze up to 20 minutes at a time. Some sites restrict access by login or region. Windows x64 and Linux x86-64 have yet to be tested on hardware.
 

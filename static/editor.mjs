@@ -187,7 +187,7 @@ export async function openEditor({record,id,part,tick,key,numbered,api,notify,cl
     if(busy)return
     const title=record.title.replace(/ · v\d+$/,'')+' · v'+((record.version||0)+2)
     modal('Save a version',`<form id="edForm"><label>Version name<input id="edTitle" maxlength="120" value="${esc(title)}" required></label>
-      <p>Save all parts together. Open Export in the studio for MIDI, Guitar Pro and PDF files.</p>
+      <p>Save all parts together. Open Export in the studio for MusicXML, MIDI, Guitar Pro and PDF files.</p>
       <p class="danger" role="alert" id="edError"></p>
       <div class="actions"><button id="edConfirm" class="primary">Save version</button></div></form>`)
     $('edForm').onsubmit=async e=>{

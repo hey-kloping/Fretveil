@@ -217,7 +217,7 @@ export class Score {
     this.key=key
     this.song = song
     this.isVocal = song.kind==='vocal'
-    this.pianoPages=song.kind==='keys' && song.pianoPages?.length?song.pianoPages:null
+    this.staffPages=song.kind==='keys' && song.pianoPages?.length?song.pianoPages:null
     this.reading=null
     this.isPiano = song.kind==='keys' || this.isVocal
     this.voices = this.isVocal ? (song.tracks||[song]).filter(t=>t.kind==='vocal') : []
@@ -234,8 +234,8 @@ export class Score {
     this.speed = song.bpm * 8
     this.barTicks = song.meter * 480
     this.bars = Math.max(song.bars || 1,Math.ceil(this.notes.reduce((v,n) => Math.max(v,n.tick+n.ticks),0)/this.barTicks))
-    if(song.kind==='keys' && !this.pianoPages && song.editorVersion){
-      this.pianoPages=Array.from({length:Math.ceil(this.bars/2)},(_,i)=>({
+    if(this.isDrums || (song.kind==='keys' && !this.staffPages && song.editorVersion)){
+      this.staffPages=Array.from({length:Math.ceil(this.bars/2)},(_,i)=>({
         first:2*i+1,last:Math.min(2*i+2,this.bars),dynamic:true
       }))
     }
@@ -256,14 +256,19 @@ export class Score {
     this.byTick = [...this.notes].sort((a,b) => a.tick-b.tick)
     this.hasBends=this.strings>0 && this.notes.some(n=>!n.remove && (n.bend?.length || vibrates(n)))
     $('staff').classList.toggle('hasBends',this.hasBends && !this.numbered)
-    this.grandStaff=Boolean(!this.numbered && this.pianoPages && (this.reading??$('staff').clientWidth>=680))
-    $('staff').classList.toggle('grandStaff',this.grandStaff)
+    this.readingStaff=Boolean(!this.numbered && this.staffPages && (this.reading??(this.isDrums || $('staff').clientWidth>=680)))
+    $('staff').classList.toggle('grandStaff',this.readingStaff)
     $('staff').classList.toggle('numbered',this.numbered)
-    $('pianoView').hidden=this.isDrums
+    $('pianoView').hidden=false
+    $('showNumbers').hidden=this.isDrums
+    $('showSheet').textContent=this.isDrums?'鼓谱':'Sheet'
+    $('showSheet').title=this.isDrums?'Drum score · Hands up, feet down · Circled × for open hi-hat':'Read the piano grand staff'
+    $('showRoll').textContent=this.isDrums?'Grid':'Roll'
+    $('showRoll').title=this.isDrums?'View the drum grid':'View the piano roll'
     $('showTab').hidden=!this.strings
     $('showTab').setAttribute('aria-pressed',!this.numbered && !!this.strings)
-    $('showSheet').hidden=!this.pianoPages
-    $('showRoll').hidden=!this.isPiano
+    $('showSheet').hidden=!this.staffPages
+    $('showRoll').hidden=!this.isPiano && !this.isDrums
     $('showNumbers').setAttribute('aria-pressed',this.numbered)
     $('jianpuTools').hidden=!this.numbered
     $('edit').hidden=this.numbered || !this.strings || !!this.song.midiSource
@@ -271,9 +276,9 @@ export class Score {
     if(this.numbered && !this.measures)this.measures=measures(this.song,this.key)
     $('staff').setAttribute('aria-label',(this.song.name||'Guitar')+
       (this.numbered?' · 简谱 · Numbered score':' score')+'. Select a note to seek.')
-    $('showSheet').setAttribute('aria-pressed',this.grandStaff)
-    $('showRoll').setAttribute('aria-pressed',!this.numbered && !this.grandStaff)
-    $('scoreZoom').hidden=this.grandStaff
+    $('showSheet').setAttribute('aria-pressed',this.readingStaff)
+    $('showRoll').setAttribute('aria-pressed',!this.numbered && !this.readingStaff)
+    $('scoreZoom').hidden=this.readingStaff
   }
   convert(value, input, output, rate) {
     const points = this.song.anchors
@@ -304,8 +309,8 @@ export class Score {
     const defaultBars = Math.max(1,Math.round((width-48) / (this.song.meter*82)))
     const limit = Math.max(defaultBars,Math.floor((width-48) / (this.song.meter*64)))
     const maxBars = clamp(defaultBars + this.delta,1,limit)
-    if(!this.grandStaff)this.delta = maxBars-defaultBars
-    if(this.page === null && !this.grandStaff) {
+    if(!this.readingStaff)this.delta = maxBars-defaultBars
+    if(this.page === null && !this.readingStaff) {
       $('zoom').textContent=Math.round(100*defaultBars/maxBars)+'%'
       $('out').disabled=maxBars>=limit
       $('in').disabled=maxBars<=1
@@ -324,7 +329,7 @@ export class Score {
         this.numberPages.push(group)
       }
     }
-    const page = this.numbered?this.numberPages[bar].first:this.grandStaff?Math.max(0,upper(this.pianoPages,bar+1,'first')-1):Math.floor(bar/maxBars)
+    const page = this.numbered?this.numberPages[bar].first:this.readingStaff?Math.max(0,upper(this.staffPages,bar+1,'first')-1):Math.floor(bar/maxBars)
     const barChanged=bar!==this.lastBar
     if (barChanged) {
       $('bar').innerHTML = `<b>Bar ${bar+1}</b><span> of ${this.bars}</span>`
@@ -333,16 +338,16 @@ export class Score {
     if(this.page !== page) {
       this.page = page
       if(this.numbered)this.numberSheet(width,this.numberPages[bar].count)
-      else if(this.grandStaff)this.pianoSheet(width,this.pianoPages[page])
+      else if(this.readingStaff)this.staffSheet(width,this.staffPages[page])
       else this.sheet(width,maxBars)
       this.lastLive = null
     }
     if(this.numbered)this.highlightNumbers(bar,tick)
-    if(this.grandStaff && barChanged)this.highlightMeasure(this.pianoPages[page],bar+1)
+    if(this.readingStaff && barChanged)this.highlightMeasure(this.staffPages[page],bar+1)
     if(this.lastLive !== state) {
       this.lastLive = state
       this.board(live,voices)
-      if(this.grandStaff)for(const glyph of $('staff').querySelectorAll('.edGlyph')){
+      if(this.readingStaff)for(const glyph of $('staff').querySelectorAll('.edGlyph')){
         glyph.classList.toggle('picked',live.some(n=>n.i===+glyph.dataset.id))
       }
       for (const note of $('staff').querySelectorAll('.note')) {
@@ -352,8 +357,8 @@ export class Score {
         note.querySelector('text')?.setAttribute('fill',active ? '#241409' : this.isPiano ? '#15252b' : '#f6f5f3')
       }
     }
-    const x = Math.min(this.x(tick),this.numbered?this.numberWidth-2:this.grandStaff?this.paperWidth-2:width-9)
-    if((this.grandStaff||this.numbered) && this.paperWidth>width){
+    const x = Math.min(this.x(tick),this.numbered?this.numberWidth-2:this.readingStaff?this.paperWidth-2:width-9)
+    if((this.readingStaff||this.numbered) && this.paperWidth>width){
       const staff=$('staff')
       const cursor=this.numbered?x*this.numberScale:x
       if(cursor<staff.scrollLeft || cursor>staff.scrollLeft+width-3)staff.scrollLeft=Math.max(0,cursor-width*.25)
@@ -596,7 +601,7 @@ export class Score {
     })
     return g
   }
-  pianoSheet(viewport,page){
+  staffSheet(viewport,page){
     const staff=$('staff'), expanded=$('notation').classList.contains('expanded')
     const width=this.paperWidth=Math.max(760,Math.round(viewport*(expanded?1.6:1)))
     if(page.dynamic){
@@ -610,11 +615,12 @@ export class Score {
       this.rollLow=42
       this.rollHigh=79
       staff.style.setProperty('--paper-width',view.size+'px')
-      staff.style.setProperty('--paper-height','242px')
+      const h=view.paperHeight+36
+      staff.style.setProperty('--paper-height',h+'px')
       const content=view.paper.slice(view.paper.indexOf('>')+1,-6).replaceAll('data-n=','data-id=')
-      staff.innerHTML=svg(view.size,242,'<rect id="activeMeasure" height="241" rx="6" fill="#ff885111"/>'+
+      staff.innerHTML=svg(view.size,h,'<rect id="activeMeasure" height="'+(h-1)+'" rx="6" fill="#ff885111"/>'+
         view.ruler.slice(view.ruler.indexOf('>')+1,-6)+'<g transform="translate(0 36)">'+content+'</g>'+
-        '<g id="cursor" pointer-events="none">'+line(0,25,0,242,accent,1.5)+'</g>')
+        '<g id="cursor" pointer-events="none">'+line(0,25,0,h,accent,1.5)+'</g>')
       return
     }
     const height=Math.round(page.ratio*width)
